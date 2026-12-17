@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abreviação de Jejum</title>
+<meta name="claude:search" content="Aplicativo simples para atualizar a planilha RD07-09 de abreviação de jejum a partir do resumo de reservas cirúrgicas e da conversa exportada do WhatsApp. Mostra a taxa de adesão do mês, o comparativo entre os meses, os motivos de não abreviação e monta uma apresentação de slides para a diretoria. Visual sóbrio em preto, branco e azul, com tema escuro e rolagem suave.">
+<script>try{const t=localStorage.getItem('jejum-tema');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: calmo, clínico, poucas palavras.
+   IDEA: um prontuário limpo — uma folha branca onde só o número que importa aparece grande.
+   PICTURE: a taxa de adesão do mês, enorme, sobre um campo de partículas cinza que sobe devagar.
+   COLOUR and TYPE: branco / noite #0e0f11, tinta quase preta, um único azul; Google Sans Flex.
+   LAYOUT: cabeçalho fino, número, três locais de envio, comparativo, planilha, apresentação. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#121316,#ececee);--mute:light-dark(#6a6f77,#8f959e);--line:light-dark(#e8e9eb,#24262b);--soft:light-dark(#f5f6f7,#17191d);--bar:light-dark(#d9dbdf,#33363d);--acc:light-dark(#2f5bea,#86a1ff);--card:light-dark(#ffffffd9,#0e0f11d9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Google Sans Flex","Google Sans","Manrope",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;transition:background .4s,color .4s}
+h1,h2,h3{font-weight:600;letter-spacing:-.02em;line-height:1.05;text-wrap:balance;margin:0}h2{font-size:clamp(28px,3.6vw,40px)}h3{font-size:19px;line-height:1.25}
+p{margin:0}.mute{color:var(--mute)}.small{font-size:13.5px}
+.band{padding:clamp(48px,8vw,112px) max(5vw,16px);max-width:1180px;margin:0 auto}
+.sec-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:14px;margin-bottom:28px}.sec-h p{margin-top:10px;color:var(--mute);max-width:40em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;font-weight:500;cursor:pointer;transition:transform .2s,border-color .2s;text-decoration:none;white-space:nowrap}
+.btn:hover{transform:translateY(-1px);border-color:var(--mute)}.btn.pri{background:var(--ink);color:var(--bg);border-color:transparent}.btn:disabled{opacity:.4;pointer-events:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:8px 12px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}th{font-weight:500;color:var(--mute);text-align:left;font-size:13px;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.rv{opacity:0;transform:translateY(32px);filter:blur(8px);transition:opacity 1s cubic-bezier(.2,.7,.2,1),transform 1s cubic-bezier(.2,.7,.2,1),filter 1s}.rv.in{opacity:1;transform:none;filter:none}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none;filter:none}html{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:10px max(5vw,16px);background:var(--card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid transparent;transition:border-color .3s}
+.top.sc{border-bottom-color:var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink);text-decoration:none;margin-right:auto;white-space:nowrap}.brand i{width:9px;height:9px;border-radius:50%;background:var(--acc)}
+.links{display:flex;gap:2px}.links a{padding:10px 14px;border-radius:999px;color:var(--mute);text-decoration:none;font-size:15px}.links a:hover,.links a.on{color:var(--ink);background:var(--soft)}
+.icon{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
+.prog{position:fixed;top:0;left:0;height:2px;background:var(--acc);width:0;z-index:30}
+@media(max-width:760px){.links{display:none}}
+</style>
+<div class="prog" id="prog"></div>
+<header class="top" id="top">
+<a class="brand" href="#inicio"><i></i>Abreviação de jejum</a>
+<nav class="links" aria-label="Seções"><a href="#enviar">Enviar</a><a href="#comparativo">Comparativo</a><a href="#planilha">Planilha</a></nav>
+<button class="btn" id="bDeck" type="button">Apresentação</button>
+<button class="icon" id="bTheme" type="button" aria-label="Alternar tema escuro"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path id="thIcon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+</header>
+
+<style>
+.hero{position:relative;min-height:min(78vh,720px);display:grid;place-items:center;text-align:center;overflow:hidden}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero .wrap{position:relative;padding:48px 20px}
+.hero .per{color:var(--mute);font-size:17px}
+.hero h1{font-size:clamp(88px,19vw,220px);letter-spacing:-.06em;line-height:.9;font-weight:600;font-variant-numeric:tabular-nums;margin:14px 0 18px}
+.hero .lead{font-size:clamp(17px,1.8vw,20px);color:var(--mute)}
+.hero .delta{margin-top:10px;font-size:16px}
+.cue{margin-top:40px;display:inline-flex;flex-direction:column;align-items:center;gap:6px;color:var(--mute);font-size:13.5px;text-decoration:none}.cue span{width:1px;height:38px;background:linear-gradient(var(--mute),transparent);animation:cue 2.2s ease-in-out infinite}@keyframes cue{50%{transform:scaleY(.4);transform-origin:top}}
+</style>
+<section class="hero" id="inicio">
+<canvas id="field" aria-hidden="true"></canvas>
+<div class="wrap">
+<p class="per rv" id="hPer">Taxa de adesão</p>
+<h1 class="rv" id="hVal">—</h1>
+<p class="lead rv" id="hSub">Envie os arquivos abaixo para começar.</p>
+<p class="delta rv" id="hDelta"></p>
+<a class="cue rv" href="#enviar">Enviar arquivos<span></span></a>
+</div>
+</section>
+
+<style>
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.slot{position:relative;display:flex;flex-direction:column;gap:10px;padding:26px;border-radius:24px;border:1px solid var(--line);background:var(--bg);transition:border-color .25s,background .25s,transform .25s;min-height:250px}
+.slot.over{border-color:var(--acc);transform:translateY(-3px)}
+.slot .num{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.slot.done .num{background:var(--ink);color:var(--bg);border-color:transparent}
+.slot input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.slot .st{margin-top:auto;font-size:14px;color:var(--mute);min-height:42px}.slot .st b{color:var(--ink);font-weight:500}
+.slot .acts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--mute)}.opt input{min-height:0;width:18px;height:18px;accent-color:var(--acc)}
+.aibox{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px;padding:14px 18px;border-radius:16px;background:var(--soft);font-size:15px}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--acc);border-right-color:transparent;animation:rot 1s linear infinite;flex:none}@keyframes rot{to{transform:rotate(360deg)}}
+.msg{margin-top:16px;padding:14px 18px;border-radius:16px;background:var(--soft);font-size:15px}
+@media(max-width:860px){.slots{grid-template-columns:1fr}.slot{min-height:0}}
+</style>
+<section class="band" id="enviar">
+<div class="sec-h rv"><div><h2>Enviar arquivos</h2><p>O resumo e a conversa atualizam a planilha. Os arquivos são lidos neste aparelho.</p></div></div>
+<div class="slots">
+<div class="slot rv" id="slRes"><span class="num">1</span><h3>Resumo de reservas cirúrgicas</h3><p class="mute small">PDF do sistema. Pode enviar vários.</p>
+<div class="acts"><label class="btn" for="fRes">Escolher arquivo</label></div><input type="file" id="fRes" multiple accept=".pdf,.xlsx,.xls,.csv,.txt">
+<p class="st" id="stRes">Nenhum arquivo.</p></div>
+<div class="slot rv" id="slWa"><span class="num">2</span><h3>Conversa do WhatsApp</h3><p class="mute small">Grupo → Exportar conversa → Sem mídia.</p>
+<div class="acts"><label class="btn" for="fWa">Escolher arquivo</label></div><input type="file" id="fWa" multiple accept=".zip,.txt">
+<label class="opt"><input type="checkbox" id="useAi" checked> Ler com o Claude</label>
+<details id="apiBox" hidden class="small"><summary class="mute" style="cursor:pointer;min-height:32px">Chave da API (fora do claude.ai)</summary><div style="display:flex;gap:6px;margin-top:6px"><input id="apiKey" type="password" placeholder="sk-ant-…" style="flex:1;font-size:14px;min-height:38px"><button class="btn" id="bKey" type="button" style="min-height:38px">Salvar</button></div><p class="mute" style="margin-top:6px">Fica só neste navegador. Sem a chave, o app usa a leitura por regras.</p></details>
+<p class="st" id="stWa">Nenhum arquivo.</p></div>
+<div class="slot rv" id="slSh"><span class="num">3</span><h3>Planilha RD07-09</h3><p class="mute small">Fica guardada aqui e é atualizada a cada envio.</p>
+<div class="acts"><button class="btn pri" id="bXlsx" type="button">Baixar do mês</button><label class="btn" for="fSh">Importar</label></div><input type="file" id="fSh" accept=".xlsx,.xls,.csv">
+<p class="st" id="stSh">Carregando…</p></div>
+</div>
+<div class="aibox" id="aiBox" hidden><span class="spin"></span><span id="aiTxt" style="flex:1;min-width:200px"></span><button class="btn" id="aiStop" type="button">Parar</button></div>
+<p class="msg" id="impMsg" hidden></p>
+</section>
+
+<style>
+.seg{display:inline-flex;padding:4px;border-radius:999px;background:var(--soft);gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;color:var(--mute);cursor:pointer;min-height:36px}.seg button.on{background:var(--bg);color:var(--ink)}
+.ctab td select{min-height:38px;padding:4px 8px;font-size:14px;border-radius:10px;max-width:100%}
+.ctab .who{font-weight:600}.ctab .rev .who::after{content:" · revisar";font-weight:400;color:var(--acc);font-size:13px}
+.ctab .ev{font-size:13px;color:var(--mute);margin-top:4px;max-width:34em}
+.ctab td:nth-child(2){min-width:200px}@media(max-width:600px){.ctab td:nth-child(2){min-width:0}}
+.bar2{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:18px}
+</style>
+<section class="band" id="conferencia" hidden>
+<div class="sec-h rv in"><div><h2>Conferir antes de salvar</h2><p id="cInfo"></p></div>
+<div class="seg" id="cFilt"><button class="on" data-f="all">Todos</button><button data-f="rev">Revisar</button><button data-f="nao">Não abreviados</button></div></div>
+<div class="scroll ctab"><table class="stack"><thead><tr><th>Data</th><th>Paciente</th><th>No resumo de reservas</th><th>Desfecho</th><th>Motivo</th></tr></thead><tbody id="cBody"></tbody></table></div>
+<div class="bar2"><button class="btn" id="bDiscard" type="button">Descartar</button><button class="btn pri" id="bSave" type="button">Adicionar à planilha</button></div>
+</section>
+
+<style>
+.fig{position:relative;height:320px;margin:8px 0 24px}.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tip{position:absolute;pointer-events:none;padding:8px 12px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:13px;white-space:nowrap;opacity:0;transition:opacity .15s}
+.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:12px}
+.mot{display:flex;flex-direction:column;gap:14px}.mot .t{display:flex;justify-content:space-between;gap:10px;font-size:14.5px;margin-bottom:6px}.mot .t span:last-child{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mot .tr{height:6px;border-radius:9px;background:var(--soft);overflow:hidden}.mot .tr i{display:block;height:100%;width:0;background:var(--bar);border-radius:9px;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+.mot .tag{font-size:12.5px;color:var(--mute);margin-left:6px}
+@media(max-width:860px){.cols{grid-template-columns:1fr}}
+</style>
+<section class="band" id="comparativo">
+<div class="sec-h rv"><div><h2>Comparativo dos meses</h2><p id="cmpSum"></p></div><select id="fYear" aria-label="Ano"></select></div>
+<div class="fig rv" id="mFig"><svg id="mSvg"></svg><div class="tip" id="mTip"></div></div>
+<div class="cols">
+<div class="rv"><h3 style="margin-bottom:10px">Mês a mês</h3><div class="scroll"><table id="mTable"></table></div></div>
+<div class="rv"><h3 style="margin-bottom:16px">Por que não abreviamos</h3><div class="mot" id="motList"></div></div>
+</div>
+</section>
+
+<style>
+.sh td input{min-height:36px;padding:4px 8px;font-size:14px;width:118px}
+.del{border:0;background:none;color:var(--mute);cursor:pointer;width:36px;height:36px;border-radius:50%;font-size:18px}.del:hover{background:var(--soft);color:var(--ink)}
+</style>
+<section class="band" id="planilha">
+<div class="sec-h rv"><div><h2>Planilha RD07-09</h2><p>Nº de pacientes que tiveram o jejum abreviado ÷ nº de pacientes elegíveis. Preencha a data de nascimento aqui quando tiver.</p></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><select id="fSheet" aria-label="Mês da planilha"></select><button class="btn" id="bXlsx2" type="button">Baixar .xlsx</button></div></div>
+<div class="scroll rv"><table class="stack sh" id="shTable"></table></div>
+</section>
+
+<style>
+.pres{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.thumbs div{aspect-ratio:16/9;border-radius:10px;border:1px solid var(--line);background:var(--soft);padding:10px;display:flex;flex-direction:column;justify-content:flex-end;font-size:12px;color:var(--mute)}
+.thumbs b{display:block;color:var(--ink);font-size:20px;font-weight:600}
+footer{max-width:1180px;margin:0 auto;padding:32px max(5vw,16px) 56px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;font-size:13.5px;color:var(--mute)}
+footer button,footer label{border:0;background:none;color:var(--mute);text-decoration:underline;font:inherit;cursor:pointer;min-height:44px;padding:0 6px}
+@media(max-width:760px){.pres{grid-template-columns:1fr}}
+</style>
+<section class="band" id="apresentacao">
+<div class="pres">
+<div class="rv"><h2>Relatório e apresentação</h2><p class="mute" style="margin:12px 0 24px" id="presTxt">Slides prontos comparando os meses, para a diretoria.</p>
+<div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn pri" id="bRep" type="button">Relatório em PDF (2 páginas)</button><button class="btn" id="bDeck2" type="button">Abrir apresentação</button><button class="btn" id="bPptx" type="button">Baixar PowerPoint</button></div></div>
+<div class="thumbs rv" id="thumbs"></div>
+</div>
+</section>
+<footer><span id="storeInfo">Os dados ficam guardados neste navegador.</span><span><button id="bBackup" type="button">Baixar cópia de segurança</button><label for="fBackup">Restaurar cópia</label><input type="file" id="fBackup" accept=".json" hidden></span></footer>
+
+<style>
+.deck{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
+.deck-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px max(3vw,12px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.deck-bar div{display:flex;gap:8px;flex-wrap:wrap}
+.slides{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none}
+.slides>section{flex:0 0 100%;min-width:0;scroll-snap-align:center;display:grid;place-items:center;padding:clamp(12px,3vw,40px)}
+.sl{width:min(100%,calc((100vh - 120px)*16/9));aspect-ratio:16/9;container-type:inline-size;border:1px solid var(--line);border-radius:14px;padding:5.5cqw 6cqw;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+.sl .k{font-size:1.6cqw;color:var(--mute)}.sl h2{font-size:4.4cqw;margin:1.2cqw 0 2.4cqw}.sl .big{font-size:15cqw;font-weight:600;letter-spacing:-.05em;line-height:.9;font-variant-numeric:tabular-nums}
+.sl p,.sl li{font-size:2cqw;line-height:1.45}.sl ul{margin:0;padding-left:2.4cqw;display:flex;flex-direction:column;gap:1.2cqw}
+.sl .row{display:flex;gap:4cqw;margin-top:auto}.sl .row b{display:block;font-size:5cqw;font-weight:600;font-variant-numeric:tabular-nums}.sl .row span{font-size:1.7cqw;color:var(--mute)}
+.sl table{font-size:1.55cqw}.sl th,.sl td{padding:.8cqw 1cqw}.sl svg{width:100%;flex:1;min-height:0}
+.sl .two{display:grid;grid-template-columns:1fr 1fr;gap:4cqw;flex:1}.sl .two h3{font-size:2cqw;margin-bottom:1.4cqw}
+.sl.dark{background:#121316;color:#fff;border-color:#121316}.sl.dark .k,.sl.dark .row span{color:#9aa0a8}.sl .acc{color:#86a1ff}.sl:not(.dark) .acc{color:var(--acc)}
+.sl .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:2cqw}.sl .tiles div{border:1px solid #2a2d33;background:#1c1e22;border-radius:1.2cqw;padding:2cqw}.sl .tiles b{display:block;font-size:4.6cqw;font-weight:700;letter-spacing:-.03em}.sl .tiles div:first-child b{color:#86a1ff}.sl .tiles span{font-size:1.6cqw;color:#9aa0a8}.sl.dark li{color:#e6e7ea}
+.sl .mb{margin:.9cqw 0}.sl .mb div{display:flex;justify-content:space-between;font-size:1.6cqw}.sl .mb i{display:block;height:.6cqw;border-radius:1cqw;background:var(--bar);margin-top:.4cqw}
+</style>
+<div class="deck" id="deck" hidden role="dialog" aria-label="Apresentação">
+<div class="deck-bar"><span class="mute small" id="dkCount"></span><div><button class="btn" id="dkPrev" type="button" aria-label="Slide anterior">‹</button><button class="btn" id="dkNext" type="button" aria-label="Próximo slide">›</button><button class="btn" id="dkPptx" type="button">Baixar PowerPoint</button><button class="btn pri" id="dkClose" type="button">Fechar</button></div></div>
+<div class="slides" id="slides"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js" defer></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pYmd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=pYmd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const br=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'—';
+const toMin=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?+m[1]*60+ +m[2]:null};
+const pct=(a,b)=>b?Math.round(a/b*1000)/10:0;
+const fmtP=v=>(Math.round(v*10)/10).toLocaleString('pt-BR')+'%';
+const MES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const MESL=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const title=s=>String(s||'').toLowerCase().replace(/(^|\s|-)([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E)\b/g,w=>w.toLowerCase());
+const STATUS={abreviado:'Abreviado',nao:'Elegível, não abreviado',inelegivel:'Não elegível',pendente:'Sem desfecho'};
+
+/* ---------- motivos e desfechos ---------- */
+const MOTIVOS=[
+['Diabetes ou pré-diabetes',/diabet|\bdm\b|pre-?dm|insulin|glicemia/,'cli'],
+['Uso de análogo de GLP-1 (Mounjaro, semaglutida, caneta)',/monjauro|mounjaro|semaglut|tirzepat|ozempic|wegovy|caneta|glp/,'cli'],
+['Uso de opioide (tramadol, morfina)',/tramal|tramadol|morfin|opioid|opiac/,'cli'],
+['Bariátrica ou risco de dumping',/bariatr|bypass|dumping/,'cli'],
+['Refluxo, hérnia de hiato ou gastrite',/refluxo|hiato|gastrit|esofagit|dispeps|azia|drge/,'cli'],
+['Obesidade grave',/obesidade|imc/,'cli'],
+['Condição abdominal aguda ou inflamatória',/apendic|diverticul|\bpcr\b|abdome agudo|abdominal|peritonit|\bileo\b|obstru|abscess|abcess/,'cli'],
+['Esvaziamento gástrico lento ou risco de broncoaspiração',/lentidao|esvaziamento|bronco|aspira|nause|vomit|emese|senil/,'cli'],
+['Falta de suplemento',/sem fresubin|sem jucy|sem juicy|nao temos mais|estoque|falta de|sem suplemento|nao tinha|acabou/,'proc'],
+['Horário da cirurgia indefinido, antecipado ou atrasado',/atras|sem horario|horario fixo|adiant|antecip|nao da tempo|nao deu tempo|definicao de horario|trocou de horario/,'proc'],
+['Paciente não internado',/nao (esta )?internad|nao intern|ainda nao internou/,'proc'],
+['Demanda assistencial ou jejum não prolongado',/demanda|prioriz|nao configurava|jejum nao prolong/,'proc'],
+['Recusa do paciente',/recus|nao aceit|nao quis|nao desej/,'proc'],
+['Equipe médica optou por não abreviar',/manter o jejum|pode manter|mantivemos|equipe|anestes|medic[oa] (pediu|nao)|dra?\.? .{0,30}nao/,'proc'],
+['Outro critério clínico',/(?!)/,'cli'],
+['Outro motivo de processo',/(?!)/,'proc'],
+];
+const MOT_GROUP=Object.fromEntries(MOTIVOS.map(m=>[m[0],m[2]]));
+const MOT_NAMES=[...MOTIVOS.map(m=>m[0]),'Não informado'];
+const motivoOf=t=>{for(const[n,r]of MOTIVOS)if(r.test(t))return n;return ''};
+const NEG=/nao (foi )?abrevi|sem abrevi|nao (foi )?(realizad|ofertad|oferecid|possivel|feit)|nao tomou|nao aceit|recus|suspend|cancelad|contraind|inapt|nao elegiv|nao poderemos|nao vamos|❌|✖|🚫|⛔|nao abrev/;
+const POS=/abreviad|abrevi(ei|amos|ou|arei|aremos)\b|ofertad|oferecid|tomou|aceitou|administrad|ingeriu|bebeu|realizad|✅|✔|👍|☑|feito|recebeu/;
+function statusOf(t){if(NEG.test(t)){const m=motivoOf(t);return MOT_GROUP[m]==='cli'?'inelegivel':'nao'}return POS.test(t)?'abreviado':'pendente'}
+const isNot=s=>s==='nao'||s==='inelegivel';
+
+/* ---------- WhatsApp ---------- */
+const STOP=new Set('OK UTI CC ML NPO SRPA RPA DM HAS RN PO SIM NAO NÃO PS VO CX CIR HR HRS AM PM SN SNG SNE EV IV IM SC BH CPRE RX TC RM USG EDA AVC IAM DPOC DRGE ASA IMC KG MG HB HGT OBS MSG UBS SUS ATB PCT PAC PTE PT LEITO LT DR DRA ENF HC CTI CME SALA HOJE CPAP VLP VDL RTU LCA COVID FRESUBIN JUICY PA FC SAT GLIC QT ID TOT UM DE DA DO EM NO NA AS OS EU OU AO ATT BOM DIA BOA TARDE NOITE ATÉ ATE AMANHÃ AMANHA SEM COM POR PRA PARA QUE ELE ELA TEM VAI JÁ JA MAS MAIS'.split(' '));
+function findInitials(line){
+  let m=/(?:^|[^A-Za-zÀ-ÿ])((?:[A-ZÀ-Ý]\s?\.\s?){2,6}[A-ZÀ-Ý]?)(?![A-Za-zà-ÿ])/.exec(line);
+  if(m)return norm(m[1].replace(/[^A-Za-zÀ-ÿ]/g,'')).toUpperCase();
+  const re=/(?<![A-Za-zÀ-ÿ])([A-ZÀ-Ý]{2,6})(?![A-Za-zà-ÿ])/g;let r;
+  while((r=re.exec(line)))if(!STOP.has(r[1]))return norm(r[1]).toUpperCase();
+  return null;
+}
+function extractTimes(s){
+  const out={cx:'',ab:''},re=/(?<![\d\/:,.])([01]?\d|2[0-3])\s?(?:(:)\s?([0-5]\d)|([hH])\s?([0-5]\d)?)(?![\d\/])/g;let m;const free=[];
+  while((m=re.exec(s))){const t=pad(m[1])+':'+(m[3]||m[5]||'00');const before=norm(s.slice(Math.max(0,m.index-28),m.index));
+    if(/(ofert|administr|tomou|abrevi|dado|dada|recebeu|ingeriu|bebeu|fresubin|juicy|suco|suplem)/.test(before)&&!out.ab)out.ab=t;
+    else if(/(cx|cir|agend|marcad|previs|horario|sala|procedim|reserva)/.test(before)&&!out.cx)out.cx=t;
+    else free.push(t);}
+  for(const t of free){if(!out.cx)out.cx=t;else if(!out.ab)out.ab=t}
+  return out;
+}
+function parseWhats(text){
+  const re=/^[‎‏\s]*\[?(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})[,\s]+(\d{1,2}):(\d{2})(?::\d{2})?\s*(?:[ap]\.?\s?m\.?)?\]?\s*(?:-\s*)?(.*)$/i;
+  const msgs=[];
+  for(const raw of text.replace(/\r/g,'').split('\n')){
+    const line=raw.replace(/[‎‏‪-‮]/g,'');const m=re.exec(line);
+    if(m){let d=+m[1],mo=+m[2],y=+m[3];if(y<100)y+=2000;if(mo>12&&d<=12)[d,mo]=[mo,d];
+      const rest=m[6];const i=rest.indexOf(': ');const author=i>0&&i<60?rest.slice(0,i):'';const body=author?rest.slice(i+2):'';
+      msgs.push({date:y+'-'+pad(mo)+'-'+pad(d),time:pad(m[4])+':'+m[5],author,body,sys:!author});}
+    else if(msgs.length)msgs[msgs.length-1].body+='\n'+line;
+  }
+  const junk=/<?\s*(m[ií]dia oculta|media omitted|mensagem (foi )?apagada|esta mensagem foi apagada|arquivo de m[ií]dia oculto|imagem ocultada|anexado:[^\n]*)\s*>?/gi;
+  for(const m of msgs)m.body=m.body.replace(junk,'').trim();
+  return msgs.filter(m=>!m.sys&&m.body);
+}
+function entriesFromMsg(msg){
+  const lines=msg.body.split(/\n|;|,(?=\s*(?:[A-ZÀ-Ý]\s?\.\s?){2}|\s*[A-ZÀ-Ý]{2,6}\b)/).map(s=>s.trim()).filter(Boolean);const segs=[];let header='';
+  for(const l of lines){const ini=findInitials(l);if(ini&&ini.length>=2)segs.push({ini,text:l});else if(segs.length)segs[segs.length-1].text+='\n'+l;else header+=l+' ';}
+  const h=norm(header),tomorrow=/amanh/.test(h+' '+norm(msg.body));
+  return segs.map(s=>{const t=norm(s.text);let st=statusOf(t);if(st==='pendente'&&segs.length>0)st=statusOf(h);
+    const tm=extractTimes(s.text);let motivo='';
+    if(isNot(st))motivo=motivoOf(t)||motivoOf(h)||'Não informado';
+    return{ini:s.ini,date:tomorrow?addDays(msg.date,1):msg.date,horaCx:tm.cx,horaAbrev:tm.ab,status:st,motivo,msg:{dt:br(msg.date)+' '+msg.time,ts:msg.date+' '+msg.time,autor:msg.author,text:s.text+(header?'\n('+header.trim()+')':'')}};});
+}
+
+/* ---------- reservas ---------- */
+const RCOL={hora:/hora|horario|inicio|h\.? ?ini/,data:/^data|^dt|data/,sala:/sala/,convenio:/conveni|plano/,atend:/atend|prontu|registro|aviso|reserva|codigo|cod\b|n[ºo°]\b/,cirurgiao:/cirurgiao|medico|executante|responsav|profissional/,proc:/procedim|cirurgia|descri|servico|exame/,nome:/paciente|nome|cliente/};
+function mapHeader(cells){const map={};cells.forEach((c,i)=>{const t=norm(c).trim();if(!t||t.length>40)return;for(const k of Object.keys(RCOL))if(map[k]==null&&RCOL[k].test(t)){map[k]=i;break}});return map}
+function parseDateAny(v){
+  if(v==null||v==='')return null;
+  if(typeof v==='number'&&v>30000&&v<60000&&window.XLSX){const o=XLSX.SSF.parse_date_code(v);return o.y+'-'+pad(o.m)+'-'+pad(o.d)}
+  const s=String(v);let m=/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/.exec(s);if(m){let y=+m[3];if(y<100)y+=2000;return y+'-'+pad(m[2])+'-'+pad(m[1])}
+  m=/(\d{4})-(\d{2})-(\d{2})/.exec(s);return m?m[1]+'-'+m[2]+'-'+m[3]:null;
+}
+function parseTimeAny(v){
+  if(v==null||v==='')return '';
+  if(typeof v==='number'){const f=v%1;if(f<=0)return '';const mi=Math.round(f*1440);return pad(Math.floor(mi/60)%24)+':'+pad(mi%60)}
+  const m=/(?<!\d)([01]?\d|2[0-3])\s?[:hH]\s?([0-5]\d)/.exec(String(v));return m?pad(m[1])+':'+m[2]:'';
+}
+const cleanName=s=>String(s||'').replace(/\s+-\s*\d*\s*$/,'').replace(/\(.*?\)/g,' ').replace(/\b\d+\s*(anos|a)\b/gi,' ').replace(/^[\s\d\-–.:|]+/,'').replace(/[\d|]+/g,' ').replace(/\s+/g,' ').trim();
+const NSTOP=new Set(['de','da','do','das','dos','e','d','del','di','du','van','von']);
+const nameIni=(n,all)=>norm(n).replace(/[^a-z\s]/g,' ').split(/\s+/).filter(w=>w&&(all||!NSTOP.has(w))).map(w=>w[0]).join('').toUpperCase();
+function mkRes(o){o.nome=title(cleanName(o.nome));o.proc=String(o.proc||'').replace(/\s+/g,' ').trim();o.ini=nameIni(o.nome);o.iniAll=nameIni(o.nome,true);o.id='r'+(++resSeq);return o}
+let resSeq=0;
+function rowsToRes(rows){
+  let hi=-1,map=null;
+  for(let i=0;i<Math.min(rows.length,60);i++){const m=mapHeader(rows[i]);if(m.nome!=null&&(m.proc!=null||m.hora!=null)){hi=i;map=m;break}}
+  if(hi<0)return linesToRes(rows.map(r=>r.join('  ')));
+  const out=[];let cur=null,curDate=null;
+  for(const r0 of rows.slice(0,hi))curDate=r0.map(parseDateAny).find(Boolean)||curDate;
+  for(let i=hi+1;i<rows.length;i++){const r=rows[i];const g=k=>map[k]!=null?r[map[k]]:'';
+    const hm=mapHeader(r);if(hm.nome!=null&&(hm.proc!=null||hm.hora!=null)){map=hm;continue}
+    let atRaw=String(g('atend')||'').trim(),nomeRaw=g('nome');const cm=/^([A-Z]{0,5}\d{4,})\s+(.*[A-Za-zÀ-ÿ]{2,}.*)$/.exec(atRaw);if(cm){atRaw=cm[1];if(!cleanName(nomeRaw))nomeRaw=cm[2]}else atRaw=atRaw.replace(/\s*-\s*$/,'');
+    if(/impresso em|pagina:|resumo de reservas|data de:|total de cirurgias/.test(norm(r.join(' '))))continue;
+    const nome=cleanName(nomeRaw);const filled=r.filter(c=>String(c).trim()!=='').length;
+    if(!nome||nome.length<4){const dd=filled<=3?r.map(c=>typeof c==='string'?parseDateAny(c):null).find(Boolean):null;
+      if(dd){curDate=dd;continue}
+      if(cur&&String(g('proc')).trim())cur.proc+=' '+String(g('proc')).trim();continue}
+    const date=parseDateAny(g('data'))||parseDateAny(typeof g('hora')==='string'?g('hora'):'')||(map.data!=null?null:curDate);if(!date&&map.data!=null)continue;
+    cur=mkRes({date,hora:parseTimeAny(g('hora'))||parseTimeAny(g('data')),nome,proc:g('proc'),sala:String(g('sala')||'').trim(),cirurgiao:title(String(g('cirurgiao')||'').replace(/\d{1,2}\/\d{1,2}\/\d{2,4}.*$/,'').trim()),convenio:String(g('convenio')||'').trim(),atend:atRaw});
+    out.push(cur);}
+  return out;
+}
+const PROC_HINT=/^(colecist|hernio|artro|video|lapar|histerec|cesar|parto|resse|exere|tireoid|prostat|nefre|amigdal|adenoid|septo|rino|faco|vitrec|osteo|redu|fixa|reparo|correc|drenag|biops|bloq|endosc|colono|cpre|plast|mastec|mamo|safen|variz|angio|cateter|implant|retira|post|hemorr|fistul|gastr|bari|lipo|abdom|reconstr|tenor|menisc|liga|cirurg|procedim|hernia|apendic|tratamento|ressec|anastom|amput|desbrid|toracot|cranio|lamin|artrod)/i;
+function linesToRes(lines){
+  const out=[];let curDate=null;
+  for(const raw of lines){const line=String(raw).replace(/\s+/g,' ').trim();if(!line)continue;
+    const d=parseDateAny(line);const t=parseTimeAny(line);
+    if(!t){if(d)curDate=d;continue}
+    const rest=line.replace(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/g,' ').replace(/([01]?\d|2[0-3])\s?[:hH]\s?[0-5]\d/g,' ').replace(/\s+/g,' ').trim();
+    const w=rest.split(' ');const nm=[];let i=0;
+    while(i<w.length&&!/^[A-Za-zÀ-ÿ]/.test(w[i]))i++;
+    for(;i<w.length&&nm.length<7;i++){if(/\d/.test(w[i])||PROC_HINT.test(w[i]))break;if(!/^[A-Za-zÀ-ÿ'.-]+$/.test(w[i]))break;nm.push(w[i])}
+    if(nm.length<2)continue;
+    out.push(mkRes({date:d||curDate,hora:t,nome:nm.join(' '),proc:w.slice(i).join(' '),sala:'',cirurgiao:'',convenio:'',atend:''}));}
+  return out;
+}
+async function pdfRows(buf){
+  const pdf=await pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise;const rows=[];let cols=null;
+  for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p);const vp=pg.getViewport({scale:1});const tc=await pg.getTextContent();
+    const items=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>{const t=pdfjsLib.Util.transform(vp.transform,i.transform);return{s:i.str.trim(),x:t[4],y:t[5],w:i.width}});
+    const lines=[];for(const it of items.sort((a,b)=>a.y-b.y||a.x-b.x)){const L=lines.find(l=>Math.abs(l.y-it.y)<3);if(L)L.it.push(it);else lines.push({y:it.y,it:[it]})}
+    for(const L of lines){L.it.sort((a,b)=>a.x-b.x);
+      const merged=[];for(const it of L.it){const last=merged[merged.length-1];if(last&&it.x-(last.x+last.w)<4){last.s+=' '+it.s;last.w=it.x+it.w-last.x}else merged.push({...it})}
+      const labels=merged.map(m=>m.s),hm=mapHeader(labels);
+      if(hm.nome!=null&&(hm.proc!=null||hm.hora!=null)){cols=merged.map(m=>m.x);rows.push(labels);continue}
+      if(!cols){rows.push([merged.map(m=>m.s).join('  ')]);continue}
+      const r=cols.map(()=> '');for(const it of L.it){let k=0;for(let c=0;c<cols.length;c++)if(cols[c]<=it.x+6)k=c;r[k]=(r[k]?r[k]+' ':'')+it.s}
+      rows.push(r);}
+  }
+  return rows;
+}
+
+/* ---------- cruzamento ---------- */
+function iniScore(wa,full){
+  if(!wa||!full||wa.length<2)return 0;if(wa===full)return 100;
+  if(wa.startsWith(full)&&full.length>=3)return 80;
+  if(wa===full[0]+full[full.length-1])return 85;
+  if(wa[0]!==full[0])return 0;let j=0;for(const c of full)if(c===wa[j])j++;if(j<wa.length)return 0;
+  return wa[wa.length-1]===full[full.length-1]?75:55;
+}
+function nameScore(n,r){
+  const a=norm(n).replace(/[^a-z\s]/g,' ').split(/\s+/).filter(Boolean),b=norm(r.nome).replace(/[^a-z\s]/g,' ').split(/\s+/).filter(w=>w&&!NSTOP.has(w));
+  if(!a.length||!b.length)return 0;
+  if(a[0]===b[0])return a.length>1&&b.includes(a[a.length-1])?100:85;
+  if(a[0].length>=5&&b[0].slice(0,5)===a[0].slice(0,5))return 75;
+  return b.includes(a[0])?50:0;
+}
+function candidates(e){
+  const out=[];
+  for(const r of S.res){if(!r.date)continue;const dd=r.date===e.date?0:r.date===addDays(e.date,1)?-5:r.date===addDays(e.date,-1)?-15:null;if(dd===null)continue;
+    let s=Math.max(iniScore(e.ini,r.ini),iniScore(e.ini,r.iniAll),e.nomeWa?nameScore(e.nomeWa,r):0);if(!s)continue;s+=dd;
+    const a=toMin(e.horaCx),b=toMin(r.hora);if(a!=null&&b!=null){const df=Math.abs(a-b);s+=df===0?25:df<=30?15:df<=90?5:df>240?-25:-10}
+    out.push({id:r.id,score:s});}
+  return out.sort((x,y)=>y.score-x.score).slice(0,8);
+}
+const resById=id=>S.res.find(r=>r.id===id);
+const hasResDay=d=>S.res.some(r=>r.date===d);
+function decide(g){const c=g.cands;
+  if(g.resId&&resById(g.resId)){const sc=(c.find(x=>x.id===g.resId)||{}).score||0;g.conf=g.ai&&sc>=60||sc>=85&&(!c[1]||c[0].id!==g.resId||c[0].score-c[1].score>=12)?'auto':'rev'}
+  else{g.resId='';const b=c[0];if(b&&b.score>=60){g.resId=b.id;g.conf=b.score>=85&&(!c[1]||b.score-c[1].score>=12)?'auto':'rev'}else g.conf=hasResDay(g.date)?'sem':'nores'}
+  const r=resById(g.resId);if(r){if(r.date)g.date=r.date;if(!g.horaCx)g.horaCx=r.hora}}
+let rowSeq=0;
+const byDateTime=(a,b)=>(a.date+(a.horaCx||'99')).localeCompare(b.date+(b.horaCx||'99'));
+function buildRows(){
+  const ents=S.msgs.flatMap(entriesFromMsg).sort((a,b)=>a.msg.ts<b.msg.ts?-1:1);
+  const groups=new Map();
+  for(const e of ents){e.cands=candidates(e);const best=e.cands[0];e.resId=best&&best.score>=60?best.id:'';
+    const key=e.resId||e.date+'|'+e.ini;let g=groups.get(key);
+    if(!g){g={uid:'u'+(++rowSeq),date:e.date,ini:e.ini,nomeWa:'',leito:'',horaCx:e.horaCx,horaAbrev:e.horaAbrev,status:'pendente',motivo:'',detalhe:'',resId:e.resId,cands:e.cands,msgs:[]};groups.set(key,g)}
+    if(!g.horaCx&&e.horaCx)g.horaCx=e.horaCx;if(e.horaAbrev)g.horaAbrev=e.horaAbrev;
+    if(e.status!=='pendente'){g.status=e.status;g.motivo=e.motivo}
+    g.msgs.push(e.msg);}
+  S.rows=[...groups.values()];S.rows.forEach(g=>{g.resId='';decide(g)});S.rows.sort(byDateTime);
+}
+function rematch(){for(const g of S.rows){if(g.manual)continue;g.cands=candidates(g);decide(g)}}
+const ESP=[[/coluna|fratura|artro|joelho|ombro|punho|umero|tendao|ligament|osteoss|metacarp|falange|sinovect|luxac|maleol|femur|osteomiel|artrofib|antebra/,'ORTOPEDIA'],[/endoscopia|colonoscopia|cpre/,'GASTROENTEROLOGIA'],[/colecist|hernia|apendic|hemorroid|abscess|abcess|laparot/,'CIRURGIA GERAL'],[/mama|mamopl|mastopl|enxerto|retalho|cicatriz/,'CIRURGIA PLÁSTICA'],[/ureter|orquid|prostat|renal|litotri|uretero|nefro|cistosc/,'UROLOGIA'],[/vulva|diu|histerec|utero|perineo|ovari/,'GINECOLOGIA'],[/ablac|hemodin|ecocardio|ecodoppler|cateter|marcapasso/,'CARDIOLOGIA'],[/trombect|variz|vascular|safen|angio/,'VASCULAR'],[/mandib|alveol|maxil|ciso|dente|face/,'TRAUMATOLOGIA BUCO-MAXILO-FACIAL'],[/intracran|craniot|hernia discal|neuro/,'NEUROCIRURGIA']];
+const espOf=p=>{const t=norm(p);for(const[r,n]of ESP)if(r.test(t))return n;return ''};
+
+/* ---------- leitura da conversa com o Claude ---------- */
+let samP=null;
+const apiKey=()=>{try{return localStorage.getItem('jejum-api-key')||''}catch(e){return''}};
+function apiSampler(){const k=apiKey();if(!k)return null;return{json:async(prompt,o)=>{let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:o&&o.signal,headers:{'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:16000,messages:[{role:'user',content:prompt}]})})}catch(e){throw{code:e&&e.name==='AbortError'?'cancelled':'upstream_error'}}
+  if(!r.ok)throw{code:r.status===401||r.status===403?'not_granted':r.status===429?'rate_limited':'upstream_error'};const j=await r.json();const t=(j.content||[]).map(c=>c.text||'').join('');const m=t.match(/\[[\s\S]*\]/);if(!m)throw{code:'invalid_json'};return JSON.parse(m[0])}}}
+const getSample=()=>samP||(samP=(window.claude&&window.claude.use?Promise.resolve(window.claude.use('sample')):Promise.resolve(null)).catch(()=>null).then(x=>x||apiSampler()));
+function chunkMsgs(msgs){
+  const by={};for(const m of msgs)(by[m.date.slice(0,7)]=by[m.date.slice(0,7)]||[]).push(m);
+  const out=[];
+  for(const k of Object.keys(by).sort()){let cur=[],size=0,lastDay='';
+    for(const m of by[k]){const l=br(m.date)+' '+m.time+' - '+m.author+': '+m.body.replace(/[⁨⁩]/g,'').replace(/\s*<Mensagem editada>/g,'');
+      if(size>40000&&m.date!==lastDay&&cur.length){out.push({k,lines:cur});cur=[];size=0}
+      cur.push(l);size+=l.length;lastDay=m.date}
+    if(cur.length)out.push({k,lines:cur});}
+  return out;
+}
+function aiPrompt(c){
+  const days=[...new Set(c.lines.map(l=>{const d=l.slice(0,10);return d.slice(6,10)+'-'+d.slice(3,5)+'-'+d.slice(0,2)}))];
+  const res=S.res.filter(r=>r.date&&days.some(d=>r.date===d||r.date===addDays(d,1)));
+  return 'Você vai extrair registros de um grupo de WhatsApp de um hospital sobre abreviação de jejum pré-operatório com o suplemento Fresubin Jucy Drink (sabor maçã).\n'+
+  'Como o grupo funciona: de manhã a nutricionista pergunta se há oportunidades; médicos respondem com leito, primeiro nome e horário da cirurgia; a nutricionista avalia o paciente (iniciais e leito) e diz se vai abreviar ou não, e por quê. O mesmo paciente pode aparecer em várias mensagens do mesmo dia.\n\nRegras:\n'+
+  '1. Um registro por paciente avaliado para abreviação em um dia. Junte tudo o que foi dito sobre ele naquele dia; use leito, primeiro nome e iniciais para perceber que mensagens diferentes falam do mesmo paciente.\n'+
+  '2. Não inclua mensagens gerais (estoque, cumprimentos, perguntas sem paciente) nem pacientes que não foram considerados para o suplemento (ex.: criança com dieta para exame).\n'+
+  '3. "desfecho": "abreviado" = suplemento ofertado ou ingerido, ou a nutricionista decidiu abreviar ("abreviarei", "agendada abreviação", "todos abreviados") e nada depois desfez a decisão. "nao_elegivel" = não abreviado por critério clínico de exclusão (diabetes ou pré-DM, análogo de GLP-1, opioide, bariátrica ou dumping, refluxo, hérnia de hiato ou gastrite, obesidade grave, condição abdominal aguda, esvaziamento gástrico lento ou outra contraindicação clínica). "elegivel_nao_abreviado" = sem contraindicação clínica, mas não abreviado por processo (falta de suplemento, horário indefinido, antecipado ou atrasado, paciente não internado, demanda assistencial ou jejum não prolongado, recusa, equipe optou por não abreviar sem motivo clínico). "sem_desfecho" = citado, mas a conversa não diz o que aconteceu (ex.: "ao que tudo parece podemos abreviar" sem confirmação).\n'+
+  '4. "motivo": só para os não abreviados, exatamente um destes textos: '+MOT_NAMES.filter(n=>n!=='Não informado').map(n=>'"'+n+'"').join(', ')+'. Vazio nos demais.\n'+
+  '5. "data": dia da cirurgia (normalmente o dia da mensagem), no formato AAAA-MM-DD.\n'+
+  '6. "reserva": o id da cirurgia da lista abaixo que é esse paciente (mesmo dia, horário próximo, primeiro nome ou iniciais batendo; os nomes da lista podem estar cortados no fim). Vazio se não houver lista ou se não tiver certeza.\n'+
+  '7. "especialidade": em maiúsculas, como ORTOPEDIA, CIRURGIA GERAL, UROLOGIA, GINECOLOGIA, CARDIOLOGIA, GASTROENTEROLOGIA, VASCULAR, NEUROCIRURGIA, CIRURGIA PLÁSTICA, TRAUMATOLOGIA BUCO-MAXILO-FACIAL, ODONTOLOGIA. Vazio se não der para saber.\n\n'+
+  'Responda só com um array JSON. Cada item: {"data":"AAAA-MM-DD","leito":"","nome":"primeiro nome ou vazio","iniciais":"só letras, ex. MMNO","horaCirurgia":"HH:MM","horaAbreviacao":"HH:MM","procedimento":"","especialidade":"","desfecho":"","motivo":"","detalhe":"até 12 palavras","reserva":"","trecho":"citação curta que comprova o desfecho"}. Se não houver pacientes, responda [].\n\n'+
+  'Lista de cirurgias do resumo de reservas (id | data e hora | paciente | procedimento):\n'+(res.length?res.map(r=>r.id+' | '+br(r.date)+' '+(r.hora||'sem hora')+' | '+r.nome+' | '+r.proc).join('\n'):'(nenhuma lista enviada para estes dias)')+
+  '\n\nConversa:\n'+c.lines.join('\n');
+}
+let aiCtl=null;
+function aiShow(t){$('#aiBox').hidden=!t;$('#aiTxt').textContent=t||''}
+async function aiExtract(msgs){
+  const sample=await getSample();if(!sample)return null;
+  const chunks=chunkMsgs(msgs);const out=[];const fails=[];aiCtl=new AbortController();
+  for(let i=0;i<chunks.length;i++){const c=chunks[i];aiShow('O Claude está lendo '+MESL[+c.k.slice(5)-1]+' de '+c.k.slice(0,4)+' ('+(i+1)+' de '+chunks.length+'). Pode levar alguns minutos.');
+    try{const arr=await sample.json(aiPrompt(c),{signal:aiCtl.signal,cache:{gcTime:86400000}});if(Array.isArray(arr))out.push(...arr);else fails.push(c.k)}
+    catch(e){const code=e&&e.code;
+      if(code==='cancelled'){info('Leitura interrompida: '+out.length+' pacientes lidos até aqui.');break}
+      if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(code)){aiShow('');return out.length?out:null}
+      if(code==='rate_limited'||code==='session_expired'){info(code==='rate_limited'?'O limite de uso do Claude foi atingido. Os meses já lidos estão na conferência; envie a conversa de novo mais tarde para ler o restante.':'Sua sessão expirou. Entre de novo no Claude e envie a conversa outra vez.');break}
+      fails.push(c.k)}}
+  aiShow('');if(fails.length)info('Não consegui ler: '+fails.map(k=>MESL[+k.slice(5)-1]+'/'+k.slice(0,4)).join(', ')+'. Envie a conversa de novo para tentar outra vez.');
+  return out;
+}
+const ST_AI={abreviado:'abreviado',nao_elegivel:'inelegivel',elegivel_nao_abreviado:'nao',sem_desfecho:'pendente'};
+function rowsFromAi(items){
+  const rows=[];
+  for(const x of items){if(!x||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.data||'')))continue;const st=ST_AI[x.desfecho]||'pendente';
+    let mot='';if(isNot(st))mot=MOT_NAMES.includes(x.motivo)?x.motivo:(motivoOf(norm(x.detalhe))||(st==='inelegivel'?'Outro critério clínico':'Outro motivo de processo'));
+    const g={uid:'u'+(++rowSeq),date:x.data,ini:String(x.iniciais||'').toUpperCase().normalize('NFD').replace(/[^A-Z]/g,''),nomeWa:title(String(x.nome||'').trim()),leito:String(x.leito||'').replace(/[^\dA-Za-z]/g,''),horaCx:parseTimeAny(String(x.horaCirurgia||'')),horaAbrev:parseTimeAny(String(x.horaAbreviacao||'')),status:st,motivo:mot,detalhe:String(x.detalhe||''),procWa:String(x.procedimento||''),esp:String(x.especialidade||'').toUpperCase(),ai:1,msgs:[{dt:br(x.data),autor:'',text:String(x.trecho||'')}]};
+    g.cands=candidates(g);g.resId=String(x.reserva||'');decide(g);rows.push(g)}
+  const seen=new Map();for(const g of rows){const k=g.date+'|'+g.leito+'|'+(g.ini||norm(g.nomeWa));const o=seen.get(k);if(!o||o.status==='pendente'&&g.status!=='pendente')seen.set(k,g)}
+  S.rows=[...seen.values()].sort(byDateTime);
+}
+
+/* ---------- importação ---------- */
+const readBuf=f=>f.arrayBuffer();
+const libsP=new Promise(res=>{if(document.readyState==='complete')res();else addEventListener('load',res)});
+function waitLibs(){return libsP.then(()=>{if(window.pdfjsLib&&!pdfjsLib.GlobalWorkerOptions.workerSrc)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'})}
+function info(t){const m=$('#impMsg');m.textContent=t;m.hidden=!t}
+async function loadRes(files){
+  await waitLibs();let added=0;const names=[];
+  for(const f of files){try{let list=[];const ext=f.name.split('.').pop().toLowerCase();
+    if(ext==='pdf'){if(!window.pdfjsLib)throw Error('leitor de PDF indisponível');list=rowsToRes(await pdfRows(await readBuf(f)))}
+    else if(ext==='txt'||ext==='csv'){list=parseResText(await readTextSmart(f))}
+    else{const wb=XLSX.read(await readBuf(f),{type:'array',raw:ext==='csv'});for(const n of wb.SheetNames){list.push(...rowsToRes(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})))}}
+    addRes(list);added+=list.length;names.push(f.name+' ('+list.length+')');}catch(e){names.push(f.name+': erro — '+e.message)}}
+  afterRes(names,added);
+}
+function parseResText(t){if(window.XLSX&&/\t|;|,/.test(t)){const wb=XLSX.read(t,{type:'string',raw:true});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});const r=rowsToRes(rows);if(r.length)return r}return linesToRes(t.split('\n'))}
+function addRes(list){const seen=new Set(S.res.map(r=>r.date+r.hora+norm(r.nome)));for(const r of list){const k=r.date+r.hora+norm(r.nome);if(!seen.has(k)){seen.add(k);S.res.push(r)}}}
+function afterRes(names,added){
+  const dates=[...new Set(S.res.map(r=>r.date).filter(Boolean))].sort();const noDate=S.res.filter(r=>!r.date).length;
+  $('#stRes').innerHTML=dates.length?'<b>'+S.res.length+' cirurgias</b> · '+esc(br(dates[0]).slice(0,5))+(dates.length>1?' a '+esc(br(dates[dates.length-1])):'')+'<br>'+esc(names.join(', ')):esc(names.join(', '));$('#slRes').classList.toggle('done',!!S.res.length);
+  info(added?'':'Não encontrei cirurgias nesse arquivo. Confira se é o resumo de reservas cirúrgicas do sistema.');
+  const mapa={};for(const r of S.res)if(r.date)mapa[r.date]=(mapa[r.date]||0)+1;S.mapa=mapa;
+  if(S.rows.length)rematch();renderConf();
+}
+async function readTextSmart(f){const buf=await f.arrayBuffer();try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){return new TextDecoder('windows-1252').decode(buf)}}
+async function loadWa(files){
+  await waitLibs();const names=[];let n=0;
+  for(const f of files){try{let txt='';
+    if(/\.zip$/i.test(f.name)){const z=await JSZip.loadAsync(await readBuf(f));const tf=Object.values(z.files).find(x=>/\.txt$/i.test(x.name));if(!tf)throw Error('sem .txt no zip');txt=await tf.async('string')}else txt=await readTextSmart(f);
+    const msgs=parseWhats(txt);S.msgs.push(...msgs);n+=msgs.length;names.push(f.name+' ('+msgs.length+' mensagens)')}catch(e){names.push(f.name+': erro — '+e.message)}}
+  const seen=new Set();S.msgs=S.msgs.filter(m=>{const k=m.date+m.time+m.author+m.body;if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  $('#stWa').textContent=names.join(', ');
+  if(!n){info('Não reconheci o formato da conversa. Exporte pelo WhatsApp em "Exportar conversa → Sem mídia".');return}
+  info('');let items=null;
+  if($('#useAi').checked)items=await aiExtract(S.msgs);
+  if(items){rowsFromAi(items);S.mode='ai'}else{buildRows();S.mode='regras';if($('#useAi').checked)info('A leitura pelo Claude não está disponível aqui, então usei a leitura por regras (iniciais e palavras-chave). Confira com atenção antes de salvar.')}
+  $('#stWa').innerHTML='<b>'+S.rows.length+' pacientes encontrados</b>'+(S.mode==='ai'?' pelo Claude':'')+'<br>'+esc(names.join(', '));$('#slWa').classList.toggle('done',!!S.rows.length);
+  renderConf();if(S.rows.length)location.hash='#conferencia';
+}
+
+/* ---------- estado e armazenamento ---------- */
+const S={res:[],msgs:[],rows:[],filt:'all',mapa:{}};
+let store={months:{},config:{}};const LS='jejum-abreviacao-v1';
+try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&s.months)store=s}catch(e){}
+let db=null,uid=null;const wq={};
+function persist(keys){
+  try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}
+  if(!db)return;
+  for(const k of keys){const id=k==='config'?'config':'m-'+k;const val=k==='config'?store.config:store.months[k];
+    wq[id]=(wq[id]||Promise.resolve()).then(()=>db.collection('data/users/'+uid).doc(id).set(JSON.parse(JSON.stringify(val||{records:[],mapa:{}})))).catch(e=>console.warn('db',e));}
+}
+const histRecords=()=>Object.values(store.months).flatMap(m=>m.records||[]);
+const recKey=r=>[r.date,r.leito||'',r.ini||norm(r.nomeWa||'').split(' ')[0]||norm(r.nome||'')].join('|');
+function findDup(list,r){return list.find(x=>x.date===r.date&&(x.key===r.key||(x.ini&&r.ini&&x.ini.length>1&&r.ini.length>1&&(x.ini.startsWith(r.ini)||r.ini.startsWith(x.ini)))||(x.leito&&r.leito&&x.leito===r.leito)||((!x.ini||!r.ini)&&x.horaCx&&x.horaCx===r.horaCx)||(x.nomeWa&&r.nomeWa&&norm(x.nomeWa)===norm(r.nomeWa))))}
+function mergeRecs(list){const touched=new Set();let add=0,upd=0;
+  for(const rec of list){const k=rec.date.slice(0,7);const m=store.months[k]||(store.months[k]={records:[],mapa:{}});const d=findDup(m.records,rec);
+    if(d){for(const[f,v]of Object.entries(rec)){if(v===''||v==null)continue;if(f==='ini'&&d.ini&&d.ini.length>=v.length)continue;if(f==='nasc'&&d.nasc)continue;if(f==='status'&&v==='pendente'&&d.status)continue;if(f==='src'||f==='key')continue;if(d.src==='planilha'&&d[f]!==''&&d[f]!=null&&f!=='leito'&&f!=='nome'&&f!=='nomeWa')continue;d[f]=v}upd++}
+    else{m.records.push({...rec});add++}touched.add(k)}
+  return{touched,add,upd}}
+function rowToRec(g){const r=resById(g.resId)||{};const proc=r.proc||g.procWa||'';
+  const rec={date:g.date,leito:g.leito||'',ini:g.ini||nameIni(r.nome||''),nomeWa:g.nomeWa||'',horaCx:g.horaCx||r.hora||'',horaAbrev:g.horaAbrev||'',status:g.status,motivo:isNot(g.status)?(g.motivo||'Não informado'):'',detalhe:isNot(g.status)?(g.detalhe||''):'',
+    nome:r.nome||'',proc,esp:g.esp||espOf(proc),cirurgiao:r.cirurgiao||'',atend:r.atend||'',nasc:'',src:'app'};
+  rec.key=recKey(rec);return rec}
+/* planilha RD07-09 → registros */
+function rd07Rows(rows){
+  const hi=rows.findIndex(r=>r.some(c=>/inicia/.test(norm(c))));if(hi<0)return[];
+  const H=rows[hi].map(c=>norm(c).replace(/\s+/g,' ').trim());const col=f=>H.findIndex(f);
+  const cD=col(h=>/^data/.test(h)&&!/nasc/.test(h)),cI=col(h=>/inicia/.test(h)),cN=col(h=>/nasc/.test(h)),cM=col(h=>/motivo/.test(h)),cE=col(h=>/elegiv/.test(h)&&!/motivo/.test(h)),cA=col(h=>/hor.*abrev/.test(h)),cC=col(h=>/hor.*(cirurg|exame)/.test(h)),cS=col(h=>/especial/.test(h)),cP=col(h=>/procedim/.test(h));
+  const g=(r,i)=>i<0?'':r[i]==null?'':r[i];const out=[];
+  for(const r of rows.slice(hi+1)){const date=parseDateAny(g(r,cD));const ini=String(g(r,cI)).toUpperCase().normalize('NFD').replace(/[^A-Z]/g,'');if(!date||!ini)continue;
+    const el=norm(g(r,cE)).trim(),ha=parseTimeAny(g(r,cA)),mt=String(g(r,cM)).trim();
+    const status=el.startsWith('n')?'inelegivel':ha?'abreviado':el.startsWith('s')?'nao':'pendente';
+    const nd=parseDateAny(g(r,cN));
+    const rec={date,ini,nasc:nd?br(nd):String(g(r,cN)).trim(),status,motivo:isNot(status)?(motivoOf(norm(mt))||(status==='inelegivel'?'Outro critério clínico':'Outro motivo de processo')):'',detalhe:isNot(status)?mt:'',horaAbrev:ha,horaCx:parseTimeAny(g(r,cC)),esp:String(g(r,cS)).trim().toUpperCase(),proc:String(g(r,cP)).trim(),leito:'',nomeWa:'',nome:'',src:'planilha'};
+    rec.key=recKey(rec);out.push(rec)}
+  return out}
+(async()=>{try{
+  if(!window.claude||!window.claude.use)return;
+  const [d,u]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);if(!d||!u)return;
+  const id=await u.id();if(!id)return;
+  const snap=await Promise.race([d.collection('data/users/'+id).get(),new Promise((_,rj)=>setTimeout(()=>rj('timeout'),10000))]);
+  db=d;uid=id;const remote={};
+  for(const doc of snap.docs){const did=doc.id||(doc.ref&&doc.ref.id);const v=doc.data()||{};
+    if(did==='config')store.config={...store.config,...v};else if(did&&did.startsWith('m-'))remote[did.slice(2)]={records:[...(v.records||[])],mapa:{...(v.mapa||{})}};}
+  const push=new Set();
+  for(const k of Object.keys(store.months))if(!remote[k])push.add(k);else{const loc=store.months[k];for(const r of loc.records)if(!findDup(remote[k].records,r)){remote[k].records.push(r);push.add(k)}remote[k].mapa={...loc.mapa,...remote[k].mapa}}
+  for(const k of Object.keys(remote))store.months[k]=remote[k];
+  if(!store.config.seeded){try{const sn=await d.doc('seed/rd07').get();if(sn&&sn.exists){const lines=(sn.data().lines||[]);const r=mergeRecs(rd07Rows(lines.map(l=>String(l).split(';'))));r.touched.forEach(k=>push.add(k))}store.config.seeded=true;push.add('config')}catch(e){console.warn('seed',e)}}
+  persist([...push]);
+  $('#storeInfo').textContent='Os dados ficam guardados de forma privada na sua conta e aparecem em qualquer aparelho.';
+  renderAll();
+}catch(e){console.warn(e)}})();
+
+/* ---------- conferência ---------- */
+const sel=(opts,v,cls,data)=>'<select class="'+cls+'" '+data+'>'+opts.map(([k,l])=>'<option value="'+esc(k)+'"'+(k===v?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select>';
+function renderConf(){
+  const sec=$('#conferencia');sec.hidden=!S.rows.length;if(!S.rows.length)return;
+  const rev=S.rows.filter(g=>g.conf==='rev'||g.conf==='sem').length;
+  $('#cInfo').textContent=S.rows.length+' pacientes encontrados na conversa'+(rev?', '+rev+' para revisar':'')+'. Ajuste o que precisar e adicione à planilha.';
+  const list=S.rows.filter(g=>S.filt==='rev'?(g.conf==='rev'||g.conf==='sem'):S.filt==='nao'?isNot(g.status):true).slice(0,300);
+  $('#cBody').innerHTML=list.map(g=>{const r=resById(g.resId);
+    const dayRes=S.res.filter(x=>x.date&&(x.date===g.date||x.date===addDays(g.date,1)||x.date===addDays(g.date,-1)));
+    const cset=new Set(g.cands.map(x=>x.id));const opts=[['',dayRes.length?'— não encontrado —':'— sem resumo deste dia —'],...g.cands.map(x=>{const rr=resById(x.id);return[x.id,(rr.hora||'')+' · '+rr.nome]}),...dayRes.filter(x=>!cset.has(x.id)).sort((a,b)=>a.nome.localeCompare(b.nome)).map(x=>[x.id,br(x.date).slice(0,5)+' '+(x.hora||'')+' · '+x.nome])];
+    const who=[g.ini?dotted(g.ini):'',g.nomeWa].filter(Boolean).join(' ')||'—';const ev=g.msgs.map(m=>m.text).filter(Boolean).join(' / ');
+    return '<tr class="'+(g.conf==='rev'||g.conf==='sem'?'rev':'')+'" data-u="'+g.uid+'"><td>'+esc(br(g.date))+(g.horaCx?'<div class="mute small">'+esc(g.horaCx)+'</div>':'')+'</td><td><span class="who">'+esc(who)+'</span>'+(g.leito?'<div class="mute small">leito '+esc(g.leito)+'</div>':'')+(ev?'<div class="ev">'+esc(ev.slice(0,160))+'</div>':'')+'</td><td>'+(S.res.length?sel(opts,g.resId,'','data-k="resId" aria-label="Paciente no resumo"')+(r?'<div class="mute small" style="margin-top:4px">'+esc(r.proc)+'</div>':''):'<span class="mute small">Envie o resumo de reservas</span>')+'</td><td>'+sel(Object.entries(STATUS),g.status,'','data-k="status" aria-label="Desfecho"')+'</td><td>'+(isNot(g.status)?sel(MOT_NAMES.map(m=>[m,m]),g.motivo||'Não informado','','data-k="motivo" aria-label="Motivo"'):'<span class="mute small">—</span>')+'</td></tr>'}).join('');
+  $('#bSave').textContent='Adicionar à planilha ('+S.rows.length+')';
+}
+$('#cBody').addEventListener('change',e=>{const el=e.target,tr=el.closest('tr');if(!tr)return;const g=S.rows.find(x=>x.uid===tr.dataset.u);if(!g)return;const k=el.dataset.k;
+  if(k==='resId'){g.resId=el.value;g.manual=true;g.conf=el.value?'auto':hasResDay(g.date)?'sem':'nores';const r=resById(el.value);if(r){if(r.date)g.date=r.date;if(r.hora)g.horaCx=r.hora}}
+  else if(k==='status'){g.status=el.value;if(isNot(el.value)&&(!g.motivo||MOT_GROUP[g.motivo]!==(el.value==='inelegivel'?'cli':'proc')))g.motivo=el.value==='inelegivel'?'Outro critério clínico':'Outro motivo de processo'}
+  else if(k==='motivo'){g.motivo=el.value;const gr=MOT_GROUP[el.value];if(gr)g.status=gr==='cli'?'inelegivel':'nao'}
+  renderConf()});
+$('#cFilt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.filt=b.dataset.f;$$('#cFilt button').forEach(x=>x.classList.toggle('on',x===b));renderConf()});
+$('#bSave').addEventListener('click',()=>{
+  const recs=S.rows.filter(g=>g.ini||g.nomeWa||g.resId).map(rowToRec);const r=mergeRecs(recs);
+  for(const[d,c]of Object.entries(S.mapa||{})){const k=d.slice(0,7);const m=store.months[k]||(store.months[k]={records:[],mapa:{}});m.mapa[d]=c;r.touched.add(k)}
+  persist([...r.touched]);S.rows=[];S.msgs=[];$('#stWa').textContent='Nenhum arquivo.';$('#slWa').classList.remove('done');
+  info(r.add+' pacientes novos na planilha'+(r.upd?' e '+r.upd+' atualizados':'')+'.');renderAll();location.hash='#planilha';});
+$('#bDiscard').addEventListener('click',()=>{S.rows=[];S.msgs=[];$('#stWa').textContent='Nenhum arquivo.';$('#slWa').classList.remove('done');renderConf()});
+
+/* ---------- indicadores ---------- */
+function agg(recs){const a={pot:recs.length,abv:0,nao:0,ine:0,pend:0};for(const r of recs){if(r.status==='abreviado')a.abv++;else if(r.status==='nao')a.nao++;else if(r.status==='inelegivel')a.ine++;else a.pend++}a.eleg=a.abv+a.nao;a.taxa=pct(a.abv,a.eleg);return a}
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+function yearData(Y){const recs=histRecords();return MES.map((_,i)=>{const k=Y+'-'+pad(i+1);const g=agg(recs.filter(r=>r.date.startsWith(k)));g.i=i;g.k=k;return g})}
+function motivos(recs){const c={};for(const r of recs)if(isNot(r.status)){const k=r.motivo||'Não informado';c[k]=(c[k]||0)+1}return Object.entries(c).sort((x,y)=>y[1]-x[1])}
+function renderTop(){
+  const recs=histRecords();const months=[...new Set(recs.map(r=>r.date.slice(0,7)))].sort();
+  $('#stSh').innerHTML=recs.length?'<b>'+recs.length+' pacientes</b> no sistema · '+(months.length>1?esc(cap(MESL[+months[0].slice(5)-1]))+' a '+esc(MESL[+months[months.length-1].slice(5)-1]):esc(cap(MESL[+months[0].slice(5)-1])))+' de '+months[months.length-1].slice(0,4):'Ainda vazia. Importe a planilha atual ou envie os arquivos 1 e 2.';
+  $('#slSh').classList.toggle('done',!!recs.length);
+  const withE=months.filter(k=>agg(recs.filter(r=>r.date.startsWith(k))).eleg);
+  if(!withE.length){$('#hPer').textContent='Taxa de adesão';$('#hVal').textContent='—';$('#hSub').textContent='Envie os arquivos abaixo para começar.';$('#hDelta').textContent='';return}
+  const k=withE[withE.length-1],a=agg(recs.filter(r=>r.date.startsWith(k)));
+  $('#hPer').textContent='Taxa de adesão · '+cap(MESL[+k.slice(5)-1])+' de '+k.slice(0,4);countTo($('#hVal'),a.taxa,'%');
+  $('#hSub').textContent=a.abv+(a.abv===1?' jejum abreviado':' jejuns abreviados')+' de '+a.eleg+(a.eleg===1?' paciente elegível':' pacientes elegíveis');
+  if(withE.length>1){const p=withE[withE.length-2],b=agg(recs.filter(r=>r.date.startsWith(p)));const d=Math.round((a.taxa-b.taxa)*10)/10;$('#hDelta').textContent=(d>0?'▲ ':d<0?'▼ ':'')+(d?Math.abs(d).toLocaleString('pt-BR')+' p.p. ':'igual a ')+(d?'em relação a ':'')+MESL[+p.slice(5)-1]+' ('+fmtP(b.taxa)+')'}else $('#hDelta').textContent='';
+}
+let CMP=null;
+function renderCmp(){
+  const recs=histRecords();const years=[...new Set(recs.map(r=>r.date.slice(0,4)))].sort();if(!years.length)years.push(String(new Date().getFullYear()));
+  const fy=$('#fYear'),cur=fy.value;fy.innerHTML=years.map(y=>'<option>'+y+'</option>').join('');fy.value=years.includes(cur)?cur:years[years.length-1];
+  const Y=fy.value,ms=yearData(Y),used=ms.filter(m=>m.pot),tot=agg(recs.filter(r=>r.date.startsWith(Y)));const mot=motivos(recs.filter(r=>r.date.startsWith(Y)));
+  CMP={Y,ms,used,tot,mot};
+  $('#cmpSum').textContent=tot.pot?'Em '+Y+': '+tot.abv+' abreviados de '+tot.eleg+' elegíveis ('+fmtP(tot.taxa)+'), entre '+tot.pot+' pacientes avaliados.':'Sem registros em '+Y+'.';
+  let prev=null;
+  $('#mTable').innerHTML='<thead><tr><th>Mês</th><th class="n">Avaliados</th><th class="n">Elegíveis</th><th class="n">Abreviados</th><th class="n">Taxa</th><th class="n">Variação</th></tr></thead><tbody>'+(used.length?used.map(m=>{const v=prev!=null&&m.eleg?Math.round((m.taxa-prev)*10)/10:null;if(m.eleg)prev=m.taxa;return'<tr><td>'+cap(MESL[m.i])+'</td><td class="n">'+m.pot+'</td><td class="n">'+m.eleg+'</td><td class="n">'+m.abv+'</td><td class="n"><b>'+(m.eleg?fmtP(m.taxa):'—')+'</b></td><td class="n mute">'+(v==null?'—':(v>0?'+':v<0?'−':'')+Math.abs(v).toLocaleString('pt-BR')+' p.p.')+'</td></tr>'}).join('')+'<tr style="font-weight:600"><td>Total</td><td class="n">'+tot.pot+'</td><td class="n">'+tot.eleg+'</td><td class="n">'+tot.abv+'</td><td class="n">'+fmtP(tot.taxa)+'</td><td></td></tr>':'<tr><td class="mute" colspan="6">Sem dados.</td></tr>')+'</tbody>';
+  const mx=mot.length?mot[0][1]:1;const nn=tot.nao+tot.ine;
+  $('#motList').innerHTML=mot.length?mot.slice(0,6).map(([k,n])=>'<div><div class="t"><span>'+esc(k)+'<span class="tag">'+(MOT_GROUP[k]==='cli'?'clínico':MOT_GROUP[k]==='proc'?'processo':'')+'</span></span><span>'+n+' · '+fmtP(pct(n,nn))+'</span></div><div class="tr"><i data-w="'+(n/mx*100).toFixed(1)+'"></i></div></div>').join('')+(mot.length>6?'<p class="mute small">e mais '+(mot.length-6)+' motivos.</p>':''):'<p class="mute">Nenhum paciente deixou de ser abreviado em '+Y+'.</p>';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>$$('.mot .tr i').forEach(i=>i.style.width=i.dataset.w+'%')));
+  drawMonths();
+  const best=used.filter(m=>m.eleg>=2).sort((x,y)=>y.taxa-x.taxa)[0];
+  $('#thumbs').innerHTML=[['Taxa de adesão',fmtP(tot.taxa)],['Abreviados',tot.abv],['Elegíveis',tot.eleg],['Meses',used.length],['Melhor mês',best?cap(MES[best.i]):'—'],['Motivos',mot.length]].map(([l,v])=>'<div><b>'+esc(v)+'</b>'+esc(l)+'</div>').join('');
+  $('#presTxt').textContent='Para a diretoria: um relatório de 2 páginas e 4 slides comparando os meses de '+Y+'. O PowerPoint sai editável.';
+}
+function countTo(el,v,suf){const from=parseFloat(String(el.dataset.v||0));el.dataset.v=v;const t0=performance.now(),d=1200;const isP=!!suf;
+  const f=now=>{const k=Math.min(1,(now-t0)/d),e=1-Math.pow(1-k,3),x=from+(v-from)*e;el.textContent=isP?fmtP(x):Math.round(x).toLocaleString('pt-BR');if(k<1)requestAnimationFrame(f)};
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)el.textContent=isP?fmtP(v):v.toLocaleString('pt-BR');else requestAnimationFrame(f)}
+function chartSvg(ms,W,H,o){o=o||{};const narrow=W<520;const fs0=o.fs||(narrow?10:12);const top=o.top||28,bot=o.bot||(narrow?30:44),lft=narrow&&!o.big?4:fs0*3.4,rgt=4;const ih=H-top-bot,bw=(W-lft-rgt)/12;const y=v=>top+ih-v/100*ih;let s='';
+  for(const v of[0,50,100])s+='<line x1="'+lft+'" x2="'+(W-rgt)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/>'+(narrow&&!o.big?'':'<text x="'+(lft-8)+'" y="'+(y(v)+fs0*.35)+'" text-anchor="end" font-size="'+(o.fs||11)+'" fill="var(--mute)">'+v+'%</text>');
+  const lastI=Math.max(-1,...ms.filter(m=>m.eleg).map(m=>m.i));
+  ms.forEach((m,i)=>{const x=lft+i*bw,w=bw*.56;const fs=o.fs||(narrow?10:12);
+    if(m.eleg){s+='<rect class="gb" x="'+(x+(bw-w)/2)+'" y="'+y(m.taxa)+'" width="'+w+'" height="'+Math.max(2,ih-(y(m.taxa)-top))+'" rx="'+Math.min(6,w/3)+'" fill="'+(i===lastI?'var(--acc)':'var(--bar)')+'" style="--d:'+i*50+'ms"/>';
+      if(!narrow||o.big)s+='<text x="'+(x+bw/2)+'" y="'+(y(m.taxa)-8)+'" text-anchor="middle" font-size="'+fs+'" font-weight="600" fill="var(--ink)">'+Math.round(m.taxa)+'%</text>'}
+    else if(m.pot)s+='<text x="'+(x+bw/2)+'" y="'+(y(0)-8)+'" text-anchor="middle" font-size="'+fs+'" fill="var(--mute)">0 eleg.</text>';
+    s+='<text x="'+(x+bw/2)+'" y="'+(H-bot+fs*1.5)+'" text-anchor="middle" font-size="'+fs+'" fill="'+(m.pot?'var(--ink)':'var(--mute)')+'">'+(narrow&&!o.big?MES[i][0]:MES[i])+'</text>';
+    if(!narrow&&m.eleg)s+='<text x="'+(x+bw/2)+'" y="'+(H-bot+fs*2.9)+'" text-anchor="middle" font-size="'+(fs-1)+'" fill="var(--mute)">'+m.abv+'/'+m.eleg+'</text>';
+    if(o.hit)s+='<rect x="'+x+'" y="'+top+'" width="'+bw+'" height="'+ih+'" fill="transparent" data-i="'+i+'"/>'});
+  return s}
+const svg=$('#mSvg'),tip=$('#mTip');
+function drawMonths(){if(!CMP)return;const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.innerHTML='<style>.gb{transform-box:fill-box;transform-origin:bottom;animation:gu 1s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d)}@keyframes gu{from{transform:scaleY(0)}}</style>'+chartSvg(CMP.ms,W,H,{hit:1})}
+svg.addEventListener('pointermove',e=>{const i=e.target.dataset&&e.target.dataset.i;if(i==null||!CMP){tip.style.opacity=0;return}const m=CMP.ms[+i];if(!m.pot){tip.style.opacity=0;return}
+  tip.textContent=cap(MESL[m.i])+': '+m.abv+' de '+m.eleg+' elegíveis ('+(m.eleg?fmtP(m.taxa):'—')+') · '+m.pot+' avaliados';
+  const b=svg.getBoundingClientRect();let x=e.clientX-b.left+12;if(x>b.width-tip.offsetWidth)x=e.clientX-b.left-tip.offsetWidth-12;tip.style.left=Math.max(0,x)+'px';tip.style.top=(e.clientY-b.top-44)+'px';tip.style.opacity=1});
+svg.addEventListener('pointerleave',()=>tip.style.opacity=0);
+const ro=new ResizeObserver(()=>drawMonths());ro.observe(svg);
+$('#fYear').addEventListener('change',()=>{renderCmp()});
+
+/* ---------- planilha ---------- */
+const dotted=s=>s?s.split('').join('.')+'.':'';
+const ELEG=r=>r.status==='abreviado'||r.status==='nao'?'SIM':r.status==='inelegivel'?'NÃO':'';
+const MOTXT=r=>isNot(r.status)?(r.detalhe&&r.src==='planilha'?r.detalhe:(r.motivo||'')+(r.detalhe?' — '+r.detalhe:'')):'';
+const RD_HEAD=['DATA DE ABREVIAÇÃO','PACIENTE (INICIAIS)','DATA DE NASCIMENTO','PACIENTE ELEGÍVEL?','SE NÃO ELEGÍVEL, DESCREVA MOTIVO','HORÁRIO DA ABREVIAÇÃO','HORÁRIO DA CIRURGIA/ EXAME','ESPECIALIDADE','PROCEDIMENTO'];
+const rdRow=r=>[br(r.date),dotted(r.ini||nameIni(r.nome||r.nomeWa||'')),r.nasc||'',ELEG(r),MOTXT(r),r.horaAbrev||'',r.horaCx||'',r.esp||espOf(r.proc),r.proc||''];
+function sheetRecs(per){return histRecords().filter(r=>!per||r.date.startsWith(per)).sort((a,b)=>(a.date+(a.horaCx||'')).localeCompare(b.date+(b.horaCx||'')))}
+function renderSheet(){
+  const ks=Object.keys(store.months).filter(k=>(store.months[k].records||[]).length).sort().reverse();
+  const f=$('#fSheet'),cur=f.value;f.innerHTML='<option value="">Todos os meses</option>'+ks.map(k=>'<option value="'+k+'">'+cap(MESL[+k.slice(5)-1])+' de '+k.slice(0,4)+'</option>').join('');f.value=ks.includes(cur)||cur===''?cur:'';
+  const recs=sheetRecs(f.value);
+  $('#shTable').innerHTML='<thead><tr><th>Data</th><th>Iniciais</th><th>Nascimento</th><th>Elegível?</th><th>Motivo (se não)</th><th>H. abreviação</th><th>H. cirurgia</th><th>Especialidade</th><th>Procedimento</th><th></th></tr></thead><tbody>'+(recs.length?recs.map(r=>{const v=rdRow(r);return'<tr data-k="'+esc(r.key)+'" data-d="'+esc(r.date)+'"><td>'+esc(v[0])+'</td><td><b>'+esc(v[1])+'</b>'+(r.nome?'<div class="mute small">'+esc(r.nome)+'</div>':'')+'</td><td><input data-f="nasc" value="'+esc(v[2])+'" placeholder="dd/mm/aaaa" aria-label="Data de nascimento"></td><td>'+esc(v[3]||'—')+'</td><td>'+esc(v[4])+'</td><td class="n">'+esc(v[5])+'</td><td class="n">'+esc(v[6])+'</td><td>'+esc(cap(String(v[7]).toLowerCase()))+'</td><td>'+esc(v[8])+'</td><td><button class="del" type="button" aria-label="Remover linha">×</button></td></tr>'}).join(''):'<tr><td colspan="10" class="mute">A planilha está vazia.</td></tr>')+'</tbody>';
+}
+const recOf=tr=>{const m=store.months[tr.dataset.d.slice(0,7)];return m&&m.records.find(x=>x.key===tr.dataset.k)};
+$('#shTable').addEventListener('change',e=>{const el=e.target;if(el.dataset.f!=='nasc')return;const tr=el.closest('tr'),r=recOf(tr);if(!r)return;const d=parseDateAny(el.value);r.nasc=d?br(d):el.value.trim();el.value=r.nasc;persist([r.date.slice(0,7)])});
+let pendingDel=null;
+$('#shTable').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;const tr=b.closest('tr');
+  if(pendingDel!==tr){pendingDel=tr;b.textContent='Remover?';b.style.width='auto';b.style.fontSize='13px';setTimeout(()=>{if(pendingDel===tr){pendingDel=null;b.textContent='×';b.style.width='';b.style.fontSize=''}},3000);return}
+  const k=tr.dataset.d.slice(0,7),m=store.months[k];m.records=m.records.filter(x=>x.key!==tr.dataset.k);pendingDel=null;persist([k]);renderAll()});
+$('#fSheet').addEventListener('change',renderSheet);
+const bufToB64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const b64ToBuf=b=>{const s=atob(b);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
+const latestMonth=()=>{const ks=Object.keys(store.months).filter(k=>(store.months[k].records||[]).length).sort();return ks[ks.length-1]||''};
+const COLF={D:h=>/^data/.test(h)&&!/nasc/.test(h),I:h=>/inicia/.test(h),N:h=>/nasc/.test(h),E:h=>/elegiv/.test(h)&&!/motivo/.test(h),M:h=>/motivo/.test(h),A:h=>/hor.*abrev/.test(h),C:h=>/hor.*(cirurg|exame)/.test(h),S:h=>/especial/.test(h),P:h=>/procedim/.test(h)};
+async function tplFromXlsx(buf,name){const wb=new ExcelJS.Workbook();await wb.xlsx.load(buf.slice(0));
+  for(const ws of wb.worksheets){for(let r=1;r<=Math.min(40,ws.rowCount);r++){const row=ws.getRow(r);const hs={};row.eachCell((c,col)=>{hs[col]=norm(cellText(c.value)).replace(/\s+/g,' ').trim()});
+    if(!Object.values(hs).some(h=>/inicia/.test(h)))continue;const cols={};for(const[k,f]of Object.entries(COLF)){const e=Object.entries(hs).find(([,h])=>f(h));cols[k]=e?+e[0]:0}
+    return{name,sheet:ws.name,hr:r,cols,b64:bufToB64(buf)}}}
+  return null}
+const cellText=v=>v==null?'':typeof v==='object'?(v instanceof Date?br(ymd(new Date(v.getTime()+v.getTimezoneOffset()*60000))):v.richText?v.richText.map(x=>x.text).join(''):v.text||v.result||''):String(v).trim();
+async function sheetXlsx(per){await waitLibs();const recs=sheetRecs(per);const T=store.config.tpl;const wb=new ExcelJS.Workbook();let fname;
+  const mlabel=per?(per.length>4?cap(MESL[+per.slice(5)-1])+' '+per.slice(0,4):per):'todos os meses';
+  if(T&&T.b64){await wb.xlsx.load(b64ToBuf(T.b64));const ws=wb.getWorksheet(T.sheet)||wb.worksheets[0];const C=T.cols,first=T.hr+1;const cs=Object.values(C).filter(Boolean);
+    const st={};for(const c of cs){const s0=ws.getRow(first).getCell(c).style;st[c]=s0?JSON.parse(JSON.stringify(s0)):{}}
+    const end=Math.max(ws.rowCount,first+recs.length);for(let r=first;r<=end;r++){const row=ws.getRow(r);for(const c of cs)row.getCell(c).value=null}
+    recs.forEach((rec,i)=>{const row=ws.getRow(first+i),v=rdRow(rec);[['D',0],['I',1],['N',2],['E',3],['M',4],['A',5],['C',6],['S',7],['P',8]].forEach(([k,j])=>{const c=C[k];if(!c)return;const cell=row.getCell(c);if(Object.keys(st[c]).length)cell.style=st[c];cell.value=v[j]||null});row.commit()});
+    fname=T.name.replace(/\.(xlsx|csv)$/i,'')+' - '+mlabel+'.xlsx'}
+  else{const ws=wb.addWorksheet('RD07-09',{pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});const thin={style:'thin',color:{argb:'FFBFC3C9'}};const B={top:thin,left:thin,bottom:thin,right:thin};
+    const title=(r,t,o)=>{ws.mergeCells('A'+r+':L'+r);const c=ws.getCell('A'+r);c.value=t;c.font=o.font;c.alignment={wrapText:true,vertical:'middle'};ws.getRow(r).height=o.h};
+    title(1,'RD07-09 - Taxa de adesão ao protocolo de abreviação de jejum cirúrgico - Assistência Nutricional',{font:{bold:true,size:13},h:22});
+    title(2,'Alphaville / Indicador de MP - Manual de Práticas / RD 07 - Assistência Nutricional',{font:{size:10,color:{argb:'FF6A6F77'}},h:16});
+    title(3,'Nº de pacientes que tiveram o jejum abreviado/ Nº de pacientes elegíveis a abreviação de jejum',{font:{bold:true,size:11},h:18});
+    title(5,'Monitorar o cumprimento do protocolo de abreviação de jejum conforme elegibilidade dos pacientes pré cirúrgicos. O objetivo central do indicador é favorecer de forma positiva a resposta imunológica e/ou ao trauma cirúrgico através da abreviação do jejum com suplemento clarificado.',{font:{size:10},h:30});
+    const POS=['A','B','E','F','G','H','J','K','L'];const head=['DATA DE ABREVIAÇÃO','PACIENTE (INICIAIS)','DATA DE NASCIMENTO','PACIENTE ELEGÍVEL?','SE NÃO ELEGÍVEL, DESCREVA MOTIVO','HORÁRIO DA ABREVIAÇÃO','HORÁRIO DA CIRURGIA/ EXAME','ESPECIALIDADE','PROCEDIMENTO'];
+    const put=(r,vals,hd)=>{ws.mergeCells('B'+r+':D'+r);ws.mergeCells('H'+r+':I'+r);vals.forEach((v,j)=>{ws.getCell(POS[j]+r).value=v||null});
+      for(const L of 'ABCDEFGHIJKL'){const c=ws.getCell(L+r);c.border=B;c.alignment={wrapText:true,vertical:'middle',horizontal:hd||/[ABEFHJ]/.test(L)?'center':'left'};if(hd){c.font={bold:true,size:10};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF0F1F3'}}}else c.font={size:10}}ws.getRow(r).height=hd?32:20};
+    put(6,head,1);recs.forEach((rec,i)=>put(7+i,rdRow(rec)));
+    [12,6,6,6,12,10,40,10,5,13,24,40].forEach((w,i)=>ws.getColumn(i+1).width=w);ws.views=[{state:'frozen',ySplit:6}];
+    fname='RD07-09 Abreviacao de jejum - '+mlabel+'.xlsx'}
+  const w2=wb.addWorksheet('Indicador');w2.addRow(['Mês','Avaliados','Elegíveis','Abreviados','Não elegíveis','Taxa de adesão']).font={bold:true};
+  const months=[...new Set(recs.map(r=>r.date.slice(0,7)))].sort();for(const k of months){const a=agg(recs.filter(r=>r.date.startsWith(k)));w2.addRow([cap(MESL[+k.slice(5)-1])+'/'+k.slice(0,4),a.pot,a.eleg,a.abv,a.ine,a.eleg?a.abv/a.eleg:null])}
+  const t=agg(recs);w2.addRow(['Total',t.pot,t.eleg,t.abv,t.ine,t.eleg?t.abv/t.eleg:null]).font={bold:true};w2.getColumn(6).numFmt='0.0%';w2.columns.forEach(c=>c.width=16);
+  saveFile(fname,await wb.xlsx.writeBuffer())}
+$('#bXlsx').addEventListener('click',()=>sheetXlsx(latestMonth()));$('#bXlsx2').addEventListener('click',()=>sheetXlsx($('#fSheet').value));
+$('#fSh').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;await waitLibs();try{
+  let rows,tpl=null;if(/\.csv$/i.test(f.name)){const wb=XLSX.read(await readTextSmart(f),{type:'string',raw:true});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''})}
+  else{const buf=await f.arrayBuffer();const wb=XLSX.read(buf,{type:'array'});rows=[];for(const n of wb.SheetNames){const r=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''});if(r.some(x=>x.some(c=>/inicia/.test(norm(c))))){rows=r;break}}
+    if(/\.xlsx$/i.test(f.name))tpl=await tplFromXlsx(buf,f.name).catch(()=>null)}
+  const recs=rd07Rows(rows);if(!recs.length&&!tpl)throw Error('não encontrei as colunas da RD07-09');
+  const r=mergeRecs(recs);if(tpl){store.config.tpl=tpl;r.touched.add('config')}persist([...r.touched]);
+  info((recs.length?r.add+' pacientes importados'+(r.upd?', '+r.upd+' atualizados':''):'Planilha guardada')+(tpl?'. Os downloads vão sair neste mesmo arquivo, com a formatação dele.':'.'));renderAll();
+}catch(err){info('Não consegui ler a planilha: '+err.message)}});
+
+/* ---------- relatório e apresentação ---------- */
+function story(){renderCmp();const C=CMP;const{Y,used,tot,mot}=C;const rng=used.length?cap(MESL[used[0].i])+(used.length>1?' a '+MESL[used[used.length-1].i]:'')+' de '+Y:Y;
+  const best=used.filter(m=>m.eleg>=2).sort((x,y)=>y.taxa-x.taxa)[0];const le=used.filter(m=>m.eleg);const last=le[le.length-1],prev=le[le.length-2];
+  const cli=mot.filter(([k])=>MOT_GROUP[k]==='cli'),pro=mot.filter(([k])=>MOT_GROUP[k]!=='cli');const dlt=last&&prev?Math.round((last.taxa-prev.taxa)*10)/10:null;
+  const tiles=[[best?fmtP(best.taxa):'—',best?'melhor mês: '+MESL[best.i]:'melhor mês'],[dlt==null?'—':(dlt>0?'+':dlt<0?'−':'')+Math.abs(dlt).toLocaleString('pt-BR')+' p.p.',last&&prev?MESL[last.i]+' em relação a '+MESL[prev.i]:'variação do último mês'],[String(tot.abv),'jejuns abreviados no período']];
+  const lines=[cli.length?'Principal critério de exclusão: '+cli[0][0].toLowerCase()+' ('+cli[0][1]+' de '+tot.ine+').':'',pro.length?'Entre os elegíveis, o que mais impediu a abreviação foi '+pro[0][0].toLowerCase()+' ('+pro[0][1]+').':'',tot.eleg?'De cada 10 pacientes elegíveis, '+Math.round(tot.abv/tot.eleg*10)+' tiveram o jejum abreviado.':''].filter(Boolean);
+  return{C,Y,used,tot,rng,cli,pro,tiles,lines}}
+function slidesHtml(){if(!CMP)renderCmp();const D=story();const{tot,rng,cli,pro}=D;
+  const mb=l=>l.length?l.slice(0,5).map(([k,n])=>'<div class="mb"><div><span>'+esc(k)+'</span><span>'+n+'</span></div><i style="width:'+(n/l[0][1]*100)+'%"></i></div>').join(''):'<p class="mute">Nenhum.</p>';
+  const S1=[
+   ['dark','<p class="k">Assistência Nutricional · RD07-09</p><h2 style="font-size:4.6cqw;margin:1cqw 0 0">Abreviação de jejum pré-operatório</h2><p class="k" style="font-size:1.9cqw">'+esc(rng)+'</p><div class="big acc" style="margin-top:auto;padding-bottom:1.6cqw">'+fmtP(tot.taxa)+'</div><p style="font-size:1.9cqw;opacity:.75;margin-top:.6cqw">taxa de adesão · abreviados ÷ elegíveis</p><div class="row" style="margin-top:3cqw"><div><b>'+tot.pot+'</b><span>avaliados</span></div><div><b>'+tot.eleg+'</b><span>elegíveis</span></div><div><b>'+tot.abv+'</b><span>abreviados</span></div><div><b>'+tot.ine+'</b><span>não elegíveis</span></div></div>'],
+   ['','<p class="k">Comparativo</p><h2>Taxa de adesão mês a mês</h2><svg viewBox="0 0 1200 470">'+chartSvg(D.C.ms,1200,470,{big:1,fs:20,top:40,bot:80})+'</svg>'],
+   ['','<p class="k">Motivos</p><h2>Por que não abreviamos</h2><div class="two"><div><h3>Não elegíveis · critério clínico ('+tot.ine+')</h3>'+mb(cli)+'</div><div><h3>Elegíveis não abreviados · processo ('+tot.nao+')</h3>'+mb(pro)+'</div></div>'],
+   ['dark','<p class="k">Destaques</p><h2 style="margin-bottom:3cqw">O que o período mostra</h2><div class="tiles">'+D.tiles.map(([v,l])=>'<div><b>'+esc(v)+'</b><span>'+esc(l)+'</span></div>').join('')+'</div><ul style="margin-top:auto">'+D.lines.map(b=>'<li>'+esc(b)+'</li>').join('')+'</ul>']];
+  return S1.map(([c,h])=>'<section><div class="sl '+c+'">'+h+'</div></section>').join('')}
+function reportHtml(){const D=story();const{tot,rng,used,cli,pro,C}=D;const css=':root{--ink:#121316;--mute:#6a6f77;--line:#e6e7ea;--bar:#d4d7dc;--acc:#2f5bea;--bg:#fff}';
+  const bars=(l,tot2)=>l.length?l.slice(0,6).map(([k,n])=>'<div class="b"><div><span>'+esc(k)+'</span><span>'+n+' · '+fmtP(pct(n,tot2))+'</span></div><i style="width:'+(n/l[0][1]*100)+'%"></i></div>').join(''):'<p class="m">Nenhum no período.</p>';
+  const esp={};for(const r of histRecords().filter(r=>r.date.startsWith(D.Y))){const k=cap((r.esp||espOf(r.proc)||'Não informada').toLowerCase());const e=esp[k]||(esp[k]={a:0,e:0});if(r.status==='abreviado'){e.a++;e.e++}else if(r.status==='nao')e.e++}
+  const espL=Object.entries(esp).filter(([,v])=>v.e).sort((x,y)=>y[1].e-x[1].e).slice(0,6);
+  return'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório abreviação de jejum — '+esc(rng)+'</title><style>'+css+
+  '@page{size:A4 landscape;margin:0}*{box-sizing:border-box}body{margin:0;background:#e9eaec;font:13px/1.45 "Google Sans Flex",Manrope,system-ui,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+  '.pg{width:297mm;height:210mm;margin:12px auto;background:#fff;overflow:hidden;display:flex;flex-direction:column;page-break-after:always;box-shadow:0 8px 30px #0002}.hd{background:#121316;color:#fff;padding:12mm 14mm 9mm;display:grid;grid-template-columns:1.2fr 1fr;gap:10mm;align-items:end}'+
+  '.k{font-size:11px;color:#9aa0a8;letter-spacing:.02em}h1{font-size:28px;line-height:1.05;margin:6px 0 4px;letter-spacing:-.02em}.big{font-size:84px;font-weight:700;letter-spacing:-.05em;line-height:.9;color:#86a1ff;text-align:right}.big small{display:block;font-size:12px;letter-spacing:0;color:#9aa0a8;font-weight:400;margin-top:6px}'+
+  '.kp{display:flex;gap:9mm;margin-top:7mm}.kp b{display:block;font-size:26px;font-weight:600}.kp span{font-size:11px;color:#9aa0a8}.bd{flex:1;padding:8mm 14mm 10mm;display:grid;grid-template-columns:1.55fr 1fr;gap:10mm;min-height:0}h2{font-size:16px;margin:0 0 4mm}'+
+  'svg{width:100%;height:auto}table{border-collapse:collapse;width:100%;font-size:11.5px}th{font-weight:500;color:var(--mute);text-align:right;padding:5px 6px;border-bottom:1px solid var(--line)}td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}tr.t td{font-weight:700;border-bottom:0}'+
+  '.b{margin:0 0 3mm}.b div{display:flex;justify-content:space-between;gap:8px;font-size:12px}.b span:last-child{color:var(--mute);white-space:nowrap}.b i{display:block;height:6px;border-radius:6px;background:var(--bar);margin-top:4px}.cli .b i{background:#121316}.pro .b i{background:var(--acc)}'+
+  '.two{display:grid;grid-template-columns:1fr 1fr;gap:12mm}.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;margin-top:2mm}.tl div{border:1px solid var(--line);border-radius:10px;padding:3.5mm 4mm}.tl b{display:block;font-size:24px;font-weight:700;letter-spacing:-.03em;white-space:nowrap}.tl span{font-size:11.5px;color:var(--mute)}'+
+  'ul{margin:4mm 0 0;padding-left:5mm}li{margin:1.5mm 0;font-size:12px}.m{color:var(--mute)}.ft{padding:0 14mm 8mm;font-size:10px;color:var(--mute);display:flex;justify-content:space-between}.tb{position:sticky;top:0;text-align:center;padding:10px;background:#e9eaec}.tb button{font:inherit;padding:10px 22px;border-radius:99px;border:0;background:#121316;color:#fff;cursor:pointer}@media print{.tb{display:none}.pg{margin:0;box-shadow:none}body{background:#fff}}</style></head><body>'+
+  '<div class="tb"><button onclick="print()">Imprimir ou salvar em PDF</button></div>'+
+  '<div class="pg"><div class="hd"><div><div class="k">ASSISTÊNCIA NUTRICIONAL · RD07-09</div><h1>Abreviação de jejum pré-operatório</h1><div class="k" style="font-size:13px">'+esc(rng)+' · Fresubin Jucy Drink sabor maçã</div><div class="kp"><div><b>'+tot.pot+'</b><span>avaliados</span></div><div><b>'+tot.eleg+'</b><span>elegíveis</span></div><div><b>'+tot.abv+'</b><span>abreviados</span></div><div><b>'+tot.ine+'</b><span>não elegíveis</span></div></div></div><div class="big">'+fmtP(tot.taxa)+'<small>taxa de adesão (abreviados ÷ elegíveis)</small></div></div>'+
+  '<div class="bd"><div><h2>Taxa de adesão mês a mês</h2><svg viewBox="0 0 900 520">'+chartSvg(C.ms,900,520,{big:1,fs:15,top:30,bot:56})+'</svg></div><div><h2>Números de cada mês</h2><table><tr><th>Mês</th><th>Avaliados</th><th>Elegíveis</th><th>Abreviados</th><th>Taxa</th></tr>'+used.map(m=>'<tr><td>'+cap(MESL[m.i])+'</td><td>'+m.pot+'</td><td>'+m.eleg+'</td><td>'+m.abv+'</td><td><b>'+(m.eleg?fmtP(m.taxa):'—')+'</b></td></tr>').join('')+'<tr class="t"><td>Total</td><td>'+tot.pot+'</td><td>'+tot.eleg+'</td><td>'+tot.abv+'</td><td>'+fmtP(tot.taxa)+'</td></tr></table></div></div><div class="ft"><span>Taxa de adesão = nº de pacientes com jejum abreviado ÷ nº de pacientes elegíveis.</span><span>1 de 2</span></div></div>'+
+  '<div class="pg"><div class="bd" style="grid-template-columns:1fr;padding-top:10mm;gap:6mm"><div><h2 style="font-size:22px;margin-bottom:6mm">Por que não abreviamos</h2><div class="two"><div class="cli"><h2>Não elegíveis · critério clínico ('+tot.ine+')</h2>'+bars(cli,tot.ine)+'</div><div class="pro"><h2>Elegíveis não abreviados · processo ('+tot.nao+')</h2>'+bars(pro,tot.nao)+'</div></div></div>'+
+  '<div class="two" style="align-items:start"><div><h2 style="font-size:22px;margin-bottom:4mm">Destaques</h2><div class="tl">'+D.tiles.map(([v,l])=>'<div><b>'+esc(v)+'</b><span>'+esc(l)+'</span></div>').join('')+'</div><ul>'+D.lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul></div><div><h2 style="font-size:22px;margin-bottom:4mm">Especialidades</h2>'+(espL.length?espL.map(([k,v])=>'<div class="b"><div><span>'+esc(k)+'</span><span>'+v.a+'/'+v.e+' · '+fmtP(pct(v.a,v.e))+'</span></div><i style="width:'+pct(v.a,v.e)+'%;background:#121316"></i></div>').join(''):'<p class="m">Sem dados.</p>')+'</div></div></div><div class="ft"><span>Gerado em '+esc(br(ymd(new Date())))+'</span><span>2 de 2</span></div></div></body></html>'}
+function openReport(){const html=reportHtml();if(!(window.claude&&window.claude.use)){const w=window.open('','_blank');if(w){w.document.open();w.document.write(html);w.document.close();return}}saveFile('Relatorio abreviacao de jejum '+(CMP?CMP.Y:'')+'.html',html)}
+function openDeck(){renderCmp();$('#slides').innerHTML=slidesHtml();$('#deck').hidden=false;document.body.style.overflow='hidden';$('#slides').scrollLeft=0;dk=0;deckCount();$('#dkNext').focus()}
+function closeDeck(){$('#deck').hidden=true;document.body.style.overflow=''}
+let dk=0,dkT=0;const deckIdx=()=>dk;
+function deckGo(d){const sl=$('#slides');const n=sl.children.length;dk=Math.max(0,Math.min(n-1,dk+d));dkT=Date.now();sl.scrollTo({left:dk*sl.clientWidth,behavior:'smooth'});deckCount()}
+function deckCount(){const sl=$('#slides');$('#dkCount').textContent=(deckIdx()+1)+' de '+sl.children.length}
+let dkS=0;$('#slides').addEventListener('scroll',()=>{clearTimeout(dkS);dkS=setTimeout(()=>{if(Date.now()-dkT<1400)return;const sl=$('#slides');dk=Math.round(sl.scrollLeft/sl.clientWidth);deckCount()},200)},{passive:true});
+$('#bDeck').addEventListener('click',openDeck);$('#bDeck2').addEventListener('click',openDeck);$('#dkClose').addEventListener('click',closeDeck);
+$('#dkPrev').addEventListener('click',()=>deckGo(-1));$('#dkNext').addEventListener('click',()=>deckGo(1));
+addEventListener('keydown',e=>{if($('#deck').hidden)return;if(e.key==='ArrowRight')deckGo(1);else if(e.key==='ArrowLeft')deckGo(-1);else if(e.key==='Escape')closeDeck()});
+async function pptx(){await waitLibs();if(!window.PptxGenJS){info('O gerador de PowerPoint não carregou. Tente de novo.');return}const D=story();const{C,tot,rng,cli,pro}=D;
+  const p=new PptxGenJS();p.layout='LAYOUT_WIDE';const F='Arial',INK='121316',MUT='8F959E',ACC='86A1FF',ACC2='2F5BEA',BAR='D4D7DC';
+  let s=p.addSlide();s.background={color:INK};s.addText('ASSISTÊNCIA NUTRICIONAL · RD07-09',{x:.7,y:.5,w:12,h:.4,fontFace:F,fontSize:12,color:MUT,charSpacing:1});
+  s.addText('Abreviação de jejum pré-operatório',{x:.7,y:.95,w:12,h:.9,fontFace:F,fontSize:36,bold:true,color:'FFFFFF'});s.addText(rng,{x:.7,y:1.8,w:12,h:.5,fontFace:F,fontSize:18,color:MUT});
+  s.addText(fmtP(tot.taxa),{x:.6,y:2.5,w:12,h:2.6,fontFace:F,fontSize:150,bold:true,color:ACC});s.addText('taxa de adesão · abreviados ÷ elegíveis',{x:.7,y:5.05,w:12,h:.4,fontFace:F,fontSize:16,color:MUT});
+  [['avaliados',tot.pot],['elegíveis',tot.eleg],['abreviados',tot.abv],['não elegíveis',tot.ine]].forEach(([l,v],i)=>s.addText([{text:String(v)+'\n',options:{fontSize:32,bold:true,color:'FFFFFF'}},{text:l,options:{fontSize:13,color:MUT}}],{x:.7+i*2.6,y:5.8,w:2.4,h:1.2,fontFace:F,valign:'top'}));
+  s=p.addSlide();s.addText('COMPARATIVO',{x:.7,y:.45,w:12,h:.4,fontFace:F,fontSize:12,color:MUT});s.addText('Taxa de adesão mês a mês',{x:.7,y:.85,w:12,h:.8,fontFace:F,fontSize:30,bold:true,color:INK});
+  const ms=C.ms.filter(m=>m.pot);s.addChart(p.charts.BAR,[{name:'Taxa de adesão (%)',labels:ms.map(m=>cap(MESL[m.i])),values:ms.map(m=>m.eleg?Math.round(m.taxa*10)/10:0)}],{x:.7,y:1.8,w:11.9,h:5.2,barDir:'col',chartColors:ms.map((m,i)=>i===ms.length-1?ACC2:BAR),valAxisMaxVal:100,valAxisMinVal:0,valAxisHidden:true,valGridLine:{style:'none'},showValue:true,dataLabelFormatCode:'0"%"',dataLabelFontSize:18,dataLabelFontBold:true,dataLabelColor:INK,catAxisLabelFontSize:16,catAxisLabelColor:INK,catAxisLineShow:false,catAxisLabelFontFace:F,showLegend:false,barGapWidthPct:45});
+  s=p.addSlide();s.addText('MOTIVOS',{x:.7,y:.45,w:12,h:.4,fontFace:F,fontSize:12,color:MUT});s.addText('Por que não abreviamos',{x:.7,y:.85,w:12,h:.8,fontFace:F,fontSize:30,bold:true,color:INK});
+  [[cli,'Não elegíveis · critério clínico ('+tot.ine+')',.7,INK],[pro,'Elegíveis não abreviados · processo ('+tot.nao+')',6.9,ACC2]].forEach(([l,t,x,col])=>{s.addText(t,{x,y:1.8,w:5.8,h:.5,fontFace:F,fontSize:16,bold:true,color:INK});
+    if(l.length)s.addChart(p.charts.BAR,[{name:'Pacientes',labels:l.slice(0,5).map(a=>a[0]),values:l.slice(0,5).map(a=>a[1])}],{x,y:2.4,w:5.8,h:4.4,barDir:'bar',chartColors:[col],showValue:true,dataLabelFontSize:14,dataLabelFontBold:true,catAxisLabelFontSize:12,catAxisOrientation:'maxMin',valAxisHidden:true,valAxisMinVal:0,valAxisMaxVal:Math.ceil(Math.max(cli.length?cli[0][1]:0,pro.length?pro[0][1]:0,1)*1.15),valGridLine:{style:'none'},catAxisLineShow:false,showLegend:false,catAxisLabelFontFace:F,barGapWidthPct:40});
+    else s.addText('Nenhum no período.',{x,y:2.4,w:5.8,h:.5,fontFace:F,fontSize:14,color:MUT})});
+  s=p.addSlide();s.background={color:INK};s.addText('DESTAQUES',{x:.7,y:.45,w:12,h:.4,fontFace:F,fontSize:12,color:MUT});s.addText('O que o período mostra',{x:.7,y:.85,w:12,h:.8,fontFace:F,fontSize:30,bold:true,color:'FFFFFF'});
+  D.tiles.forEach(([v,l],i)=>{s.addShape(p.shapes.ROUNDED_RECTANGLE,{x:.7+i*4.05,y:1.95,w:3.8,h:2.2,fill:{color:'1C1E22'},line:{color:'2A2D33'},rectRadius:.12});s.addText([{text:v+'\n',options:{fontSize:40,bold:true,color:i===0?ACC:'FFFFFF'}},{text:l,options:{fontSize:14,color:MUT}}],{x:.95+i*4.05,y:2.1,w:3.4,h:1.9,fontFace:F,valign:'top'})});
+  s.addText(D.lines.map(t=>({text:t,options:{bullet:true,breakLine:true}})),{x:.7,y:4.55,w:12,h:2.5,fontFace:F,fontSize:18,color:'E6E7EA',paraSpaceAfter:10,valign:'top'});
+  const buf=await p.write({outputType:'arraybuffer'});saveFile('Abreviacao de jejum '+D.Y+'.pptx',buf)}
+$('#bPptx').addEventListener('click',pptx);$('#bRep').addEventListener('click',openReport);
+if(!(window.claude&&window.claude.use)){$('#apiBox').hidden=false;$('#apiKey').value=apiKey()}
+$('#bKey').addEventListener('click',()=>{try{localStorage.setItem('jejum-api-key',$('#apiKey').value.trim())}catch(e){}samP=null;$('#bKey').textContent='Salvo ✓';setTimeout(()=>$('#bKey').textContent='Salvar',1500)});$('#dkPptx').addEventListener('click',pptx);
+
+/* ---------- arquivos ---------- */
+let dlP=null;
+async function saveFile(name,data){
+  try{dlP=dlP||(window.claude&&window.claude.use?Promise.resolve(window.claude.use('downloads')):Promise.resolve(null));const dl=await dlP;
+    if(dl){await dl.save({filename:name,data});return}
+  }catch(e){const c=e&&e.code;if(c==='declined')return;if(c==='host_unavailable'){info('Este app do Claude não salva arquivos. Abra no navegador ou no computador para baixar.');return}}
+  try{const blob=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+}
+$('#bBackup').addEventListener('click',()=>saveFile('Copia abreviacao de jejum '+ymd(new Date())+'.json',JSON.stringify(store)));
+$('#fBackup').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const s=JSON.parse(await f.text());if(!s.months)throw 0;const r=mergeRecs(Object.values(s.months).flatMap(m=>m.records||[]));persist([...r.touched]);renderAll();info('Cópia restaurada.')}catch(err){info('Arquivo de cópia inválido.')}});
+
+/* ---------- entradas ---------- */
+function wire(zone,input,fn){const z=$(zone);$(input).addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)fn(fs)});
+  z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('over')});z.addEventListener('dragleave',()=>z.classList.remove('over'));
+  z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('over');if(e.dataTransfer.files.length)fn([...e.dataTransfer.files])})}
+wire('#slRes','#fRes',loadRes);wire('#slWa','#fWa',loadWa);
+$('#aiStop').addEventListener('click',()=>{if(aiCtl)aiCtl.abort()});
+
+/* ---------- tema e movimento ---------- */
+const MOON='M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',SUN='M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z';
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+function themeIcon(){$('#thIcon').setAttribute('d',isDark()?SUN:MOON);$('#bTheme').setAttribute('aria-label',isDark()?'Usar tema claro':'Usar tema escuro')}
+$('#bTheme').addEventListener('click',()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('jejum-tema',t)}catch(e){}themeIcon();setTimeout(drawMonths,50)});
+themeIcon();
+const io='IntersectionObserver'in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.1,rootMargin:'0px 0px -6% 0px'}):null;
+$$('.rv').forEach((el,i)=>{el.style.transitionDelay=(i%3)*90+'ms';io?io.observe(el):el.classList.add('in')});
+const secs=['enviar','comparativo','planilha'].map(id=>document.getElementById(id));
+addEventListener('scroll',()=>{const h=document.documentElement;$('#prog').style.width=(h.scrollTop/Math.max(1,h.scrollHeight-h.clientHeight)*100)+'%';$('#top').classList.toggle('sc',h.scrollTop>8);
+  let cur='';for(const s of secs)if(s.getBoundingClientRect().top<120)cur=s.id;$$('.links a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+cur));
+  const w=document.querySelector('.hero .wrap');if(w&&h.scrollTop<900){w.style.transform='translateY('+(h.scrollTop*.25)+'px)';w.style.opacity=String(Math.max(0,1-h.scrollTop/700))}},{passive:true});
+(function field(){const cv=$('#field'),cx=cv.getContext('2d');let W,H,P=[],mx=-999,my=-999;const dpr=Math.min(2,devicePixelRatio||1);const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const size=()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);const n=Math.min(180,Math.round(W*H/7000));P=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,vx:0,vy:0,s:.12+Math.random()*.4,r:.6+Math.random()*1.4,a:.12+Math.random()*.3,acc:Math.random()<.06}))};
+  size();new ResizeObserver(size).observe(cv);
+  cv.parentElement.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top});cv.parentElement.addEventListener('pointerleave',()=>{mx=my=-999});
+  let vis=true;new IntersectionObserver(es=>vis=es[0].isIntersecting).observe(cv);
+  let fr=0,ink='#121316',acc='#2f5bea';
+  const step=()=>{if(vis){if(fr++%45===0){ink=getComputedStyle(document.body).color;acc=getComputedStyle(document.querySelector('.brand i')).backgroundColor}cx.clearRect(0,0,W,H);
+      for(const p of P){const dx=p.x-mx,dy=p.y-my,d2=dx*dx+dy*dy;if(d2<18000){const f=(18000-d2)/18000*.7,d=Math.sqrt(d2)||1;p.vx+=dx/d*f;p.vy+=dy/d*f}
+        p.vx*=.92;p.vy*=.92;p.x+=p.vx;p.y+=p.vy-p.s;if(p.y<-6){p.y=H+6;p.x=Math.random()*W}if(p.x<-6)p.x=W+6;if(p.x>W+6)p.x=-6;
+        cx.globalAlpha=p.a;cx.fillStyle=p.acc?acc:ink;cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.283);cx.fill()}}
+    if(!still)requestAnimationFrame(step)};step();})();
+
+function renderAll(){renderTop();renderCmp();renderSheet();renderConf()}
+renderAll();
+window.__jejum={S,store,rd07Rows,mergeRecs};
+}
+</script>
+</body>
+</html>
