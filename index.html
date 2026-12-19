@@ -112,6 +112,7 @@ table{border-collapse:collapse;width:100%;font-size:14.5px}th{font-weight:500;co
 <style>
 .seg{display:inline-flex;padding:4px;border-radius:999px;background:var(--soft);gap:2px;flex-wrap:wrap}
 .seg button{border:0;background:none;font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;color:var(--mute);cursor:pointer;min-height:36px}.seg button.on{background:var(--bg);color:var(--ink)}
+.ctab td input.pr{display:block;width:100%;min-width:180px;margin-top:6px;min-height:38px;padding:4px 8px;font-size:14px;border-radius:10px}
 .ctab td select{min-height:38px;padding:4px 8px;font-size:14px;border-radius:10px;max-width:100%}
 .ctab .who{font-weight:600}.ctab .rev .who::after{content:" · revisar";font-weight:400;color:var(--acc);font-size:13px}
 .ctab .ev{font-size:13px;color:var(--mute);margin-top:4px;max-width:34em}
@@ -144,7 +145,7 @@ table{border-collapse:collapse;width:100%;font-size:14.5px}th{font-weight:500;co
 </section>
 
 <style>
-.sh td input{min-height:36px;padding:4px 8px;font-size:14px;width:118px}
+.sh td input{min-height:36px;padding:4px 8px;font-size:14px;width:118px}.sh td input.pi{width:100%;min-width:220px}
 .del{border:0;background:none;color:var(--mute);cursor:pointer;width:36px;height:36px;border-radius:50%;font-size:18px}.del:hover{background:var(--soft);color:var(--ink)}
 </style>
 <section class="band" id="planilha">
@@ -202,7 +203,7 @@ footer button,footer label{border:0;background:none;color:var(--mute);text-decor
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const pYmd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
@@ -231,7 +232,7 @@ const MOTIVOS=[
 ['Paciente não internado',/nao (esta )?internad|nao intern|ainda nao internou/,'proc'],
 ['Demanda assistencial ou jejum não prolongado',/demanda|prioriz|nao configurava|jejum nao prolong/,'proc'],
 ['Recusa do paciente',/recus|nao aceit|nao quis|nao desej/,'proc'],
-['Equipe médica optou por não abreviar',/manter o jejum|pode manter|mantivemos|equipe|anestes|medic[oa] (pediu|nao)|dra?\.? .{0,30}nao/,'proc'],
+['Equipe médica optou por não abreviar',/optou|manter o jejum|pode manter|mantivemos|equipe|anestes|cirurgiao|medic[oa] (pediu|nao)|dra?\.? .{0,30}nao/,'proc'],
 ['Outro critério clínico',/(?!)/,'cli'],
 ['Outro motivo de processo',/(?!)/,'proc'],
 ];
@@ -239,7 +240,7 @@ const MOT_GROUP=Object.fromEntries(MOTIVOS.map(m=>[m[0],m[2]]));
 const MOT_NAMES=[...MOTIVOS.map(m=>m[0]),'Não informado'];
 const motivoOf=t=>{for(const[n,r]of MOTIVOS)if(r.test(t))return n;return ''};
 const NEG=/nao (foi )?abrevi|sem abrevi|nao (foi )?(realizad|ofertad|oferecid|possivel|feit)|nao tomou|nao aceit|recus|suspend|cancelad|contraind|inapt|nao elegiv|nao poderemos|nao vamos|❌|✖|🚫|⛔|nao abrev/;
-const POS=/abreviad|abrevi(ei|amos|ou|arei|aremos)\b|ofertad|oferecid|tomou|aceitou|administrad|ingeriu|bebeu|realizad|✅|✔|👍|☑|feito|recebeu/;
+const POS=/pode abreviar|indo abreviar|vou abreviar|abreviad|abrevi(ei|amos|ou|arei|aremos)\b|ofertad|oferecid|tomou|aceitou|administrad|ingeriu|bebeu|realizad|✅|✔|👍|☑|feito|recebeu/;
 function statusOf(t){if(NEG.test(t)){const m=motivoOf(t);return MOT_GROUP[m]==='cli'?'inelegivel':'nao'}return POS.test(t)?'abreviado':'pendente'}
 const isNot=s=>s==='nao'||s==='inelegivel';
 
@@ -254,18 +255,18 @@ function findInitials(line){
 }
 function extractTimes(s){
   const out={cx:'',ab:''},re=/(?<![\d\/:,.])([01]?\d|2[0-3])\s?(?:(:)\s?([0-5]\d)|([hH])\s?([0-5]\d)?)(?![\d\/])/g;let m;const free=[];
-  while((m=re.exec(s))){const t=pad(m[1])+':'+(m[3]||m[5]||'00');const before=norm(s.slice(Math.max(0,m.index-28),m.index));
-    if(/(ofert|administr|tomou|abrevi|dado|dada|recebeu|ingeriu|bebeu|fresubin|juicy|suco|suplem)/.test(before)&&!out.ab)out.ab=t;
+  while((m=re.exec(s))){const t=pad(m[1])+':'+(m[3]||m[5]||'00');const before=norm(s.slice(Math.max(0,m.index-40),m.index));
+    if(/(ofert|administr|tomou|abrevi|dado|dada|recebeu|ingeriu|bebeu|fresubin|juicy|jucy|suco|suplem|realizad|consumiu)/.test(before)&&!out.ab)out.ab=t;
     else if(/(cx|cir|agend|marcad|previs|horario|sala|procedim|reserva)/.test(before)&&!out.cx)out.cx=t;
     else free.push(t);}
   for(const t of free){if(!out.cx)out.cx=t;else if(!out.ab)out.ab=t}
   return out;
 }
 function parseWhats(text){
-  const re=/^[‎‏\s]*\[?(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})[,\s]+(\d{1,2}):(\d{2})(?::\d{2})?\s*(?:[ap]\.?\s?m\.?)?\]?\s*(?:-\s*)?(.*)$/i;
+  const re=/^[\u200e\u200f\s]*\[?(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})[,\s]+(\d{1,2}):(\d{2})(?::\d{2})?\s*(?:[ap]\.?\s?m\.?)?\]?\s*(?:-\s*)?(.*)$/i;
   const msgs=[];
   for(const raw of text.replace(/\r/g,'').split('\n')){
-    const line=raw.replace(/[‎‏‪-‮]/g,'');const m=re.exec(line);
+    const line=raw.replace(/[\u200e\u200f\u202a-\u202e]/g,'');const m=re.exec(line);
     if(m){let d=+m[1],mo=+m[2],y=+m[3];if(y<100)y+=2000;if(mo>12&&d<=12)[d,mo]=[mo,d];
       const rest=m[6];const i=rest.indexOf(': ');const author=i>0&&i<60?rest.slice(0,i):'';const body=author?rest.slice(i+2):'';
       msgs.push({date:y+'-'+pad(mo)+'-'+pad(d),time:pad(m[4])+':'+m[5],author,body,sys:!author});}
@@ -384,7 +385,54 @@ function decide(g){const c=g.cands;
   const r=resById(g.resId);if(r){if(r.date)g.date=r.date;if(!g.horaCx)g.horaCx=r.hora}}
 let rowSeq=0;
 const byDateTime=(a,b)=>(a.date+(a.horaCx||'99')).localeCompare(b.date+(b.horaCx||'99'));
-function buildRows(){
+/* ---------- leitura por regras (sem o Claude) ---------- */
+const PROCW=/(colecist|coleciste|colect|hernio|hernia|artros|artrod|artroplast|videolap|laparo|histerec|cesar|parto|ressec|exere|tireoid|prostat|nefre|amigdal|adenoid|septo|rinopl|faco|vitrec|osteoss|osteot|fratura|reduc|fixac|reparo|correc|drenag|biops|endosc|colono|cpre|plastia|mastec|mamo|safen|variz|angio|cateter|ablac|implant|retirad|hemorr|fistul|gastrec|gastrop|bariat|lipo|abdominopl|reconstr|tenorr|menisc|ligament|cirurgia|coluna|ureter|uretero|litotri|orquid|\bdiu\b|vulva|trombect|toracot|cranio|lamin|apendic|ombro|joelho|quadril|tornozelo|punho|umero|femur|clavic|falange|tendao|sinovect|ecocard|ecodoppler|transesof|desbrid|amput|enxerto|retalho|mandib|alveol|maxil|exame|tomografia|ressonancia)/;
+function procFrom(line){const t=norm(line);const m=PROCW.exec(t);if(!m)return'';let s=line.slice(m.index);
+  s=s.split(/[,;.!?\n(]|\s[-–]\s|\s(?:as|às|a partir|est[aá]|prevista|previsto|marcad[ao]|para|pra|com previs|que|hoje|amanh[ãa])\s|\s\d{1,2}\s?[:hH]/i)[0].replace(/\s+/g,' ').trim();
+  s=s.replace(/\s+(?:leito|lt)\s*\d+.*$/i,'').replace(/[)\]]+$/,'').trim();if(/^(cirurgias?|exames?|procedimentos?)$/i.test(norm(s)))return'';return s.length>=4?s[0].toUpperCase()+s.slice(1,80):''}
+const NSTOPW=new Set('pessoal dor jucy fresubin medico médico preciso vai concordo conversei teria com urgencia urgência tambem também assim por conseguiremos conseguimos luxacao luxação perfeito otimo ótimo certo combinado verdade acho exceto mas porem porém sobre seria ficou fica ela ele elas eles meu minha nossa nosso isso esse essa este esta aqui ali hoje ontem depois antes agora logo segue seguem ola olá oi pessoa colega colegas time grupo leito leitos sem sistema ainda paciente pacientes cirurgia cirurgias para apto aptos apta aptas realmente todos todas bom boa dia tarde noite equipe dra doutor doutora enfermagem pode abreviar abreviado abreviada abreviei abreviarei abreviacao jejum uti ps quarto apto obrigada obrigado esta está tem temos hoje amanha amanhã entao então mais nao não sim ok aguardando'.split(' '));
+const okName=w=>w&&w.length>=3&&!NSTOPW.has(norm(w))&&!PROCW.test(norm(w))&&!/\d/.test(w);
+function idsFrom(line){
+  const leitos=[];const re=/\b(?:leito|lt|apto|quarto|uti)\s*:?\s*(\d{3,4})\b|(?<![\d\/:.%]|\d,)([2-9]\d{2})(?![\d\/:%]|[.,]\d|\s*(?:ml|mg|kg|g\b|h\b|hs\b|horas?\b|min|%))/gi;let m;
+  while((m=re.exec(line)))leitos.push(m[1]||m[2]);
+  const ini=findInitials(line);let name='';
+  let a=/(?<![\d])(\d{3,4})\s*[-–,:]?\s*([A-Za-zÀ-ÿ]{3,})/.exec(line);if(a&&leitos.includes(a[1])&&okName(a[2]))name=a[2];
+  if(!name){a=/\b(?:a|o|paciente|pcte|pct|sr\.?|sra\.?)\s+([A-ZÀ-Ý][a-zà-ÿ]{2,})\b/.exec(line);if(a&&okName(a[1]))name=a[1]}
+  if(!name&&(leitos.length||/\d{1,2}\s?[:hH]/.test(line))){for(const seg of line.split(/\s[-–]\s|,/)){const w=seg.trim();if(/^[A-ZÀ-Ý][a-zà-ÿ]{2,}$/.test(w)&&okName(w)){name=w;break}}}
+  return{leitos:[...new Set(leitos)],ini:ini&&ini.length>=2?ini:'',name:name?title(name):''};
+}
+function ruleRows(){
+  const groups=new Map();const alias={};let last={};
+  const getG=(date,key)=>{const k=date+'|'+key;let g=groups.get(k);if(!g){g={uid:'u'+(++rowSeq),date,ini:'',nomeWa:'',leito:'',horaCx:'',horaAbrev:'',status:'pendente',motivo:'',detalhe:'',procWa:'',resId:'',cands:[],msgs:[]};groups.set(k,g)}return g};
+  for(const msg of S.msgs){const date0=msg.date;
+    const pieces=[];for(const raw of msg.body.split('\n')){const ln=raw.trim();if(!ln)continue;const lc=idsFrom(ln).leitos.length;
+      if(lc>1&&!/\b(e|,)\s*\d{3}\b.*\b(aptos|apto|abreviad|elegive|realmente)/i.test(ln)){let cur='';for(const part of ln.split(/,|;|\s+e\s+(?=(?:leito\s*)?\d{3})/i)){if(cur&&idsFrom(part).leitos.length){pieces.push(cur);cur=part}else cur=cur?cur+', '+part:part}if(cur)pieces.push(cur)}else pieces.push(ln)}
+    for(const line of pieces){const t=norm(line);const date=/amanh/.test(t)&&msg.time>'12:00'?addDays(date0,1):date0;
+      const id=idsFrom(line);const tm=extractTimes(line);const proc=procFrom(line);const st=statusOf(t);const A=alias[date]||(alias[date]={});
+      const keys=[];
+      for(const l of id.leitos)keys.push('L'+l);
+      if(!keys.length&&id.ini&&A['I'+id.ini])keys.push(A['I'+id.ini]);
+      if(!keys.length&&id.name&&A['N'+norm(id.name)])keys.push(A['N'+norm(id.name)]);
+      if(!keys.length&&id.ini)keys.push('I'+id.ini);
+      if(!keys.length&&id.name&&(tm.cx||proc))keys.push('N'+norm(id.name));
+      if(!keys.length){if(st!=='pendente'&&last.g&&last.date===date&&toMin(msg.time)-toMin(last.time)<=240&&!/oportunidade/.test(t)&&(last.g.status==='pendente'||last.g.status==='abreviado'&&isNot(st))){const g=last.g;g.status=st;if(isNot(st)&&(!g.motivo||g.motivo==='Não informado')){g.motivo=motivoOf(t)||'Não informado';g.detalhe=line.slice(0,90)}g.msgs.push({dt:br(date)+' '+msg.time,autor:msg.author,text:line})}continue}
+      for(const k of keys){const g=getG(date,k);
+        if(k[0]==='L'&&!g.leito)g.leito=k.slice(1);if(id.ini&&(!g.ini||id.ini.length>g.ini.length))g.ini=id.ini;if(id.name&&!g.nomeWa&&keys.length===1)g.nomeWa=id.name;
+        if(id.ini)A['I'+id.ini]=k;if(id.name&&keys.length===1)A['N'+norm(id.name)]=k;
+        if(tm.cx&&!g.horaCx)g.horaCx=tm.cx;
+        if(tm.ab)g.horaAbrev=tm.ab;if(proc&&!g.procWa&&keys.length===1)g.procWa=proc;
+        if(st!=='pendente'){g.status=st;if(isNot(st)){g.motivo=motivoOf(t)||'Não informado';g.detalhe=line.slice(0,90)}}
+        g.msgs.push({dt:br(date)+' '+msg.time,autor:msg.author,text:line});last={g,date,time:msg.time}}}}
+  S.rows=[...groups.values()];S.rows.forEach(g=>{g.cands=candidates(g);g.resId='';decide(g)});S.rows.sort(byDateTime);
+}
+/* completa procedimento e nome dos pacientes já salvos quando chega um resumo de reservas */
+function fillFromRes(){const touched=new Set();let n=0;const days=new Set(S.res.map(r=>r.date).filter(Boolean));
+  for(const[k,m]of Object.entries(store.months))for(const rec of m.records||[]){if(rec.proc&&rec.nome)continue;if(!days.has(rec.date)&&!days.has(addDays(rec.date,1)))continue;
+    const c=candidates({date:rec.date,ini:rec.ini,nomeWa:rec.nomeWa,horaCx:rec.horaCx});if(!c[0]||c[0].score<80||(c[1]&&c[0].score-c[1].score<12))continue;const r=resById(c[0].id);
+    if(!rec.proc){rec.proc=r.proc;n++}if(!rec.nome)rec.nome=r.nome;if(!rec.esp)rec.esp=espOf(r.proc);if(!rec.atend)rec.atend=r.atend;if(!rec.horaCx&&r.hora)rec.horaCx=r.hora;touched.add(k)}
+  if(touched.size){persist([...touched]);renderAll()}return n}
+function buildRows(){ruleRows();return;
+
   const ents=S.msgs.flatMap(entriesFromMsg).sort((a,b)=>a.msg.ts<b.msg.ts?-1:1);
   const groups=new Map();
   for(const e of ents){e.cands=candidates(e);const best=e.cands[0];e.resId=best&&best.score>=60?best.id:'';
@@ -409,7 +457,7 @@ function chunkMsgs(msgs){
   const by={};for(const m of msgs)(by[m.date.slice(0,7)]=by[m.date.slice(0,7)]||[]).push(m);
   const out=[];
   for(const k of Object.keys(by).sort()){let cur=[],size=0,lastDay='';
-    for(const m of by[k]){const l=br(m.date)+' '+m.time+' - '+m.author+': '+m.body.replace(/[⁨⁩]/g,'').replace(/\s*<Mensagem editada>/g,'');
+    for(const m of by[k]){const l=br(m.date)+' '+m.time+' - '+m.author+': '+m.body.replace(/[\u2068\u2069]/g,'').replace(/\s*<Mensagem editada>/g,'');
       if(size>40000&&m.date!==lastDay&&cur.length){out.push({k,lines:cur});cur=[];size=0}
       cur.push(l);size+=l.length;lastDay=m.date}
     if(cur.length)out.push({k,lines:cur});}
@@ -426,7 +474,8 @@ function aiPrompt(c){
   '4. "motivo": só para os não abreviados, exatamente um destes textos: '+MOT_NAMES.filter(n=>n!=='Não informado').map(n=>'"'+n+'"').join(', ')+'. Vazio nos demais.\n'+
   '5. "data": dia da cirurgia (normalmente o dia da mensagem), no formato AAAA-MM-DD.\n'+
   '6. "reserva": o id da cirurgia da lista abaixo que é esse paciente (mesmo dia, horário próximo, primeiro nome ou iniciais batendo; os nomes da lista podem estar cortados no fim). Vazio se não houver lista ou se não tiver certeza.\n'+
-  '7. "especialidade": em maiúsculas, como ORTOPEDIA, CIRURGIA GERAL, UROLOGIA, GINECOLOGIA, CARDIOLOGIA, GASTROENTEROLOGIA, VASCULAR, NEUROCIRURGIA, CIRURGIA PLÁSTICA, TRAUMATOLOGIA BUCO-MAXILO-FACIAL, ODONTOLOGIA. Vazio se não der para saber.\n\n'+
+  '7. "procedimento": sempre que a conversa citar a cirurgia ou exame (ex.: "coleciste", "fratura de punho", "coluna endoscópica"), escreva por extenso (ex.: Colecistectomia). Se o paciente casar com a lista de cirurgias, use o procedimento da lista.\n'+
+  '8. "especialidade": em maiúsculas, como ORTOPEDIA, CIRURGIA GERAL, UROLOGIA, GINECOLOGIA, CARDIOLOGIA, GASTROENTEROLOGIA, VASCULAR, NEUROCIRURGIA, CIRURGIA PLÁSTICA, TRAUMATOLOGIA BUCO-MAXILO-FACIAL, ODONTOLOGIA. Vazio se não der para saber.\n\n'+
   'Responda só com um array JSON. Cada item: {"data":"AAAA-MM-DD","leito":"","nome":"primeiro nome ou vazio","iniciais":"só letras, ex. MMNO","horaCirurgia":"HH:MM","horaAbreviacao":"HH:MM","procedimento":"","especialidade":"","desfecho":"","motivo":"","detalhe":"até 12 palavras","reserva":"","trecho":"citação curta que comprova o desfecho"}. Se não houver pacientes, responda [].\n\n'+
   'Lista de cirurgias do resumo de reservas (id | data e hora | paciente | procedimento):\n'+(res.length?res.map(r=>r.id+' | '+br(r.date)+' '+(r.hora||'sem hora')+' | '+r.nome+' | '+r.proc).join('\n'):'(nenhuma lista enviada para estes dias)')+
   '\n\nConversa:\n'+c.lines.join('\n');
@@ -478,7 +527,7 @@ function afterRes(names,added){
   $('#stRes').innerHTML=dates.length?'<b>'+S.res.length+' cirurgias</b> · '+esc(br(dates[0]).slice(0,5))+(dates.length>1?' a '+esc(br(dates[dates.length-1])):'')+'<br>'+esc(names.join(', ')):esc(names.join(', '));$('#slRes').classList.toggle('done',!!S.res.length);
   info(added?'':'Não encontrei cirurgias nesse arquivo. Confira se é o resumo de reservas cirúrgicas do sistema.');
   const mapa={};for(const r of S.res)if(r.date)mapa[r.date]=(mapa[r.date]||0)+1;S.mapa=mapa;
-  if(S.rows.length)rematch();renderConf();
+  if(S.rows.length)rematch();const nf=fillFromRes();if(nf)info('Procedimento preenchido em '+nf+(nf===1?' paciente que já estava':' pacientes que já estavam')+' na planilha.');renderConf();
 }
 async function readTextSmart(f){const buf=await f.arrayBuffer();try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){return new TextDecoder('windows-1252').decode(buf)}}
 async function loadWa(files){
@@ -515,7 +564,7 @@ function mergeRecs(list){const touched=new Set();let add=0,upd=0;
     if(d){for(const[f,v]of Object.entries(rec)){if(v===''||v==null)continue;if(f==='ini'&&d.ini&&d.ini.length>=v.length)continue;if(f==='nasc'&&d.nasc)continue;if(f==='status'&&v==='pendente'&&d.status)continue;if(f==='src'||f==='key')continue;if(d.src==='planilha'&&d[f]!==''&&d[f]!=null&&f!=='leito'&&f!=='nome'&&f!=='nomeWa')continue;d[f]=v}upd++}
     else{m.records.push({...rec});add++}touched.add(k)}
   return{touched,add,upd}}
-function rowToRec(g){const r=resById(g.resId)||{};const proc=r.proc||g.procWa||'';
+function rowToRec(g){const r=resById(g.resId)||{};const proc=g.procEdit||r.proc||g.procWa||'';
   const rec={date:g.date,leito:g.leito||'',ini:g.ini||nameIni(r.nome||''),nomeWa:g.nomeWa||'',horaCx:g.horaCx||r.hora||'',horaAbrev:g.horaAbrev||'',status:g.status,motivo:isNot(g.status)?(g.motivo||'Não informado'):'',detalhe:isNot(g.status)?(g.detalhe||''):'',
     nome:r.nome||'',proc,esp:g.esp||espOf(proc),cirurgiao:r.cirurgiao||'',atend:r.atend||'',nasc:'',src:'app'};
   rec.key=recKey(rec);return rec}
@@ -560,12 +609,13 @@ function renderConf(){
     const dayRes=S.res.filter(x=>x.date&&(x.date===g.date||x.date===addDays(g.date,1)||x.date===addDays(g.date,-1)));
     const cset=new Set(g.cands.map(x=>x.id));const opts=[['',dayRes.length?'— não encontrado —':'— sem resumo deste dia —'],...g.cands.map(x=>{const rr=resById(x.id);return[x.id,(rr.hora||'')+' · '+rr.nome]}),...dayRes.filter(x=>!cset.has(x.id)).sort((a,b)=>a.nome.localeCompare(b.nome)).map(x=>[x.id,br(x.date).slice(0,5)+' '+(x.hora||'')+' · '+x.nome])];
     const who=[g.ini?dotted(g.ini):'',g.nomeWa].filter(Boolean).join(' ')||'—';const ev=g.msgs.map(m=>m.text).filter(Boolean).join(' / ');
-    return '<tr class="'+(g.conf==='rev'||g.conf==='sem'?'rev':'')+'" data-u="'+g.uid+'"><td>'+esc(br(g.date))+(g.horaCx?'<div class="mute small">'+esc(g.horaCx)+'</div>':'')+'</td><td><span class="who">'+esc(who)+'</span>'+(g.leito?'<div class="mute small">leito '+esc(g.leito)+'</div>':'')+(ev?'<div class="ev">'+esc(ev.slice(0,160))+'</div>':'')+'</td><td>'+(S.res.length?sel(opts,g.resId,'','data-k="resId" aria-label="Paciente no resumo"')+(r?'<div class="mute small" style="margin-top:4px">'+esc(r.proc)+'</div>':''):'<span class="mute small">Envie o resumo de reservas</span>')+'</td><td>'+sel(Object.entries(STATUS),g.status,'','data-k="status" aria-label="Desfecho"')+'</td><td>'+(isNot(g.status)?sel(MOT_NAMES.map(m=>[m,m]),g.motivo||'Não informado','','data-k="motivo" aria-label="Motivo"'):'<span class="mute small">—</span>')+'</td></tr>'}).join('');
+    return '<tr class="'+(g.conf==='rev'||g.conf==='sem'?'rev':'')+'" data-u="'+g.uid+'"><td>'+esc(br(g.date))+(g.horaCx?'<div class="mute small">'+esc(g.horaCx)+'</div>':'')+'</td><td><span class="who">'+esc(who)+'</span>'+(g.leito?'<div class="mute small">leito '+esc(g.leito)+'</div>':'')+(ev?'<div class="ev">'+esc(ev.slice(0,160))+'</div>':'')+'</td><td>'+(S.res.length?sel(opts,g.resId,'','data-k="resId" aria-label="Paciente no resumo"')+'':'<span class="mute small">Envie o resumo de reservas</span>')+'<input class="pr" data-k="procEdit" value="'+esc(g.procEdit!=null?g.procEdit:(r?r.proc:g.procWa||''))+'" placeholder="Procedimento" aria-label="Procedimento"></td><td>'+sel(Object.entries(STATUS),g.status,'','data-k="status" aria-label="Desfecho"')+'</td><td>'+(isNot(g.status)?sel(MOT_NAMES.map(m=>[m,m]),g.motivo||'Não informado','','data-k="motivo" aria-label="Motivo"'):'<span class="mute small">—</span>')+'</td></tr>'}).join('');
   $('#bSave').textContent='Adicionar à planilha ('+S.rows.length+')';
 }
 $('#cBody').addEventListener('change',e=>{const el=e.target,tr=el.closest('tr');if(!tr)return;const g=S.rows.find(x=>x.uid===tr.dataset.u);if(!g)return;const k=el.dataset.k;
   if(k==='resId'){g.resId=el.value;g.manual=true;g.conf=el.value?'auto':hasResDay(g.date)?'sem':'nores';const r=resById(el.value);if(r){if(r.date)g.date=r.date;if(r.hora)g.horaCx=r.hora}}
   else if(k==='status'){g.status=el.value;if(isNot(el.value)&&(!g.motivo||MOT_GROUP[g.motivo]!==(el.value==='inelegivel'?'cli':'proc')))g.motivo=el.value==='inelegivel'?'Outro critério clínico':'Outro motivo de processo'}
+  else if(k==='procEdit'){g.procEdit=el.value.trim();return}
   else if(k==='motivo'){g.motivo=el.value;const gr=MOT_GROUP[el.value];if(gr)g.status=gr==='cli'?'inelegivel':'nao'}
   renderConf()});
 $('#cFilt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.filt=b.dataset.f;$$('#cFilt button').forEach(x=>x.classList.toggle('on',x===b));renderConf()});
@@ -644,10 +694,10 @@ function renderSheet(){
   const ks=Object.keys(store.months).filter(k=>(store.months[k].records||[]).length).sort().reverse();
   const f=$('#fSheet'),cur=f.value;f.innerHTML='<option value="">Todos os meses</option>'+ks.map(k=>'<option value="'+k+'">'+cap(MESL[+k.slice(5)-1])+' de '+k.slice(0,4)+'</option>').join('');f.value=ks.includes(cur)||cur===''?cur:'';
   const recs=sheetRecs(f.value);
-  $('#shTable').innerHTML='<thead><tr><th>Data</th><th>Iniciais</th><th>Nascimento</th><th>Elegível?</th><th>Motivo (se não)</th><th>H. abreviação</th><th>H. cirurgia</th><th>Especialidade</th><th>Procedimento</th><th></th></tr></thead><tbody>'+(recs.length?recs.map(r=>{const v=rdRow(r);return'<tr data-k="'+esc(r.key)+'" data-d="'+esc(r.date)+'"><td>'+esc(v[0])+'</td><td><b>'+esc(v[1])+'</b>'+(r.nome?'<div class="mute small">'+esc(r.nome)+'</div>':'')+'</td><td><input data-f="nasc" value="'+esc(v[2])+'" placeholder="dd/mm/aaaa" aria-label="Data de nascimento"></td><td>'+esc(v[3]||'—')+'</td><td>'+esc(v[4])+'</td><td class="n">'+esc(v[5])+'</td><td class="n">'+esc(v[6])+'</td><td>'+esc(cap(String(v[7]).toLowerCase()))+'</td><td>'+esc(v[8])+'</td><td><button class="del" type="button" aria-label="Remover linha">×</button></td></tr>'}).join(''):'<tr><td colspan="10" class="mute">A planilha está vazia.</td></tr>')+'</tbody>';
+  $('#shTable').innerHTML='<thead><tr><th>Data</th><th>Iniciais</th><th>Nascimento</th><th>Elegível?</th><th>Motivo (se não)</th><th>H. abreviação</th><th>H. cirurgia</th><th>Especialidade</th><th>Procedimento</th><th></th></tr></thead><tbody>'+(recs.length?recs.map(r=>{const v=rdRow(r);return'<tr data-k="'+esc(r.key)+'" data-d="'+esc(r.date)+'"><td>'+esc(v[0])+'</td><td><b>'+esc(v[1])+'</b>'+(r.nome?'<div class="mute small">'+esc(r.nome)+'</div>':'')+'</td><td><input data-f="nasc" value="'+esc(v[2])+'" placeholder="dd/mm/aaaa" aria-label="Data de nascimento"></td><td>'+esc(v[3]||'—')+'</td><td>'+esc(v[4])+'</td><td class="n">'+esc(v[5])+'</td><td class="n">'+esc(v[6])+'</td><td>'+esc(cap(String(v[7]).toLowerCase()))+'</td><td><input class="pi" data-f="proc" value="'+esc(v[8])+'" placeholder="Procedimento" aria-label="Procedimento"></td><td><button class="del" type="button" aria-label="Remover linha">×</button></td></tr>'}).join(''):'<tr><td colspan="10" class="mute">A planilha está vazia.</td></tr>')+'</tbody>';
 }
 const recOf=tr=>{const m=store.months[tr.dataset.d.slice(0,7)];return m&&m.records.find(x=>x.key===tr.dataset.k)};
-$('#shTable').addEventListener('change',e=>{const el=e.target;if(el.dataset.f!=='nasc')return;const tr=el.closest('tr'),r=recOf(tr);if(!r)return;const d=parseDateAny(el.value);r.nasc=d?br(d):el.value.trim();el.value=r.nasc;persist([r.date.slice(0,7)])});
+$('#shTable').addEventListener('change',e=>{const el=e.target;if(el.dataset.f==='proc'){const r=recOf(el.closest('tr'));if(!r)return;r.proc=el.value.trim();if(!r.esp)r.esp=espOf(r.proc);persist([r.date.slice(0,7)]);return}if(el.dataset.f!=='nasc')return;const tr=el.closest('tr'),r=recOf(tr);if(!r)return;const d=parseDateAny(el.value);r.nasc=d?br(d):el.value.trim();el.value=r.nasc;persist([r.date.slice(0,7)])});
 let pendingDel=null;
 $('#shTable').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;const tr=b.closest('tr');
   if(pendingDel!==tr){pendingDel=tr;b.textContent='Remover?';b.style.width='auto';b.style.fontSize='13px';setTimeout(()=>{if(pendingDel===tr){pendingDel=null;b.textContent='×';b.style.width='';b.style.fontSize=''}},3000);return}
